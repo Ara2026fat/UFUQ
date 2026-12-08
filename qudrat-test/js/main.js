@@ -56,7 +56,7 @@ import { weeklyView } from './views/student/weekly.js';
 import { timingView } from './views/teacher/timing.js';
 import { startUsage } from './core/usage.js';
 import { LAUNCH_AT } from './core/config.js';
-import { needsRegistration, showRegistration, verifySession } from './core/auth.js';
+import { needsRegistration, showRegistration, verifySession, session } from './core/auth.js';
 import { showLanding } from './core/landing.js';
 import { ensureProfile } from './core/profile.js';
 import { startView } from './views/student/start.js';
@@ -127,7 +127,11 @@ const soon = () => {
   document.body.replaceChildren(d);
 };
 if (Date.now() < new Date(LAUNCH_AT) && !isStaff() && !location.hash.startsWith('#/staff') && !location.hash.startsWith('#/watch')) soon();
-else if (location.hash.startsWith('#/welcome')) { boot(); showLanding().then(() => { location.hash = '#/'; }); }
+else if (location.hash.startsWith('#/welcome')) { boot(); showLanding({ name: (session()?.name || '').split(' ')[0] }).then(() => { location.hash = '#/'; }); }
+else if (!needsRegistration() && !isStaff() && !sessionStorage.getItem('qk_land') && (location.hash === '' || location.hash === '#' || location.hash === '#/')) {
+  try { sessionStorage.setItem('qk_land', '1'); } catch { /* */ }
+  boot(); showLanding({ name: (session()?.name || '').split(' ')[0] });
+}
 else if (needsRegistration()) showLanding().then(showRegistration).then(boot); else boot();
 
 import { initInstall } from './core/install.js';
