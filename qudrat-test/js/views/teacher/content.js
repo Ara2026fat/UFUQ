@@ -6,6 +6,7 @@ import { STATUS, TOPICS, topicTitle } from '../../data/taxonomy.js';
 import { tabbed } from '../../components/tabs.js';
 import { generate, GENERATABLE } from '../../data/generators.js';
 import { loadAllBanks } from '../../store/bank.js';
+import { fetchStatus, rid, AR } from '../../core/review-api.js';
 
 const plain = (q) => (q.type === 'compare' ? `قارن: ${q.a} ، ${q.b}` : q.stem);
 
@@ -20,6 +21,7 @@ const SECTIONS = [
 export function contentView(ctx) {
   const f = { status: ctx.query.status || '', topic: '', text: '' };
   const count = h('span', { class: 'muted small' });
+  const rv = h('div', { class: 'muted small', 'data-t': 'rv' }); let RV = {}; // حالة الاعتماد من الخادم: qid -> {status,note}
   const panes = {}; // id -> { paint }
   let tabsEl = null;
 
@@ -48,6 +50,7 @@ export function contentView(ctx) {
       h('button', { class: `btn sm ${approved ? '' : 'primary'}`, type: 'button',
         onClick: () => { repo.setStatus(q.id, approved ? 'draft' : 'approved'); toast(approved ? 'أُعيد إلى مسودة' : 'تم الاعتماد'); paintAll(false); } },
         approved ? 'سحب الاعتماد' : 'اعتماد'),
+      RV[rid(q)] && RV[rid(q)].status === 'approved' ? h('span', { class: 'badge ok' }, '✔ اعتمده الأستاذ') : RV[rid(q)] && RV[rid(q)].status === 'needs_edit' ? h('span', { class: 'badge bad', title: RV[rid(q)].note || '' }, '✎ فيه ملاحظة') : null,
       h('a', { class: 'btn sm', href: `#/t/edit/${q.id}` }, 'تعديل'));
   }
 
@@ -80,7 +83,7 @@ export function contentView(ctx) {
 
   tabsEl = tabbed({ key: 'content', tabs: SECTIONS.map(([id, label, fn]) => ({ id, label, render: () => section(id, fn) })) });
   const root = h('div', { class: 'stack' },
-    h('div', { class: 'row between' }, h('div', { class: 'page-head', style: 'margin:0' }, h('h1', null, 'المحتوى'), count),
+    h('div', { class: 'row between' }, h('div', { class: 'page-head', style: 'margin:0' }, h('h1', null, 'المحتوى'), count, rv),
       h('a', { class: 'btn primary', href: '#/t/new' }, 'سؤال جديد')),
     h('div', { class: 'toolbar' },
       sel(Object.entries(STATUS).map(([k, v]) => [k, v.label]), 'status', 'كل الحالات'),
@@ -92,6 +95,10 @@ export function contentView(ctx) {
       h('input', { type: 'search', placeholder: 'بحث في النص', 'aria-label': 'بحث', onInput: (e) => { f.text = e.target.value; paintAll(true); } })),
     tabsEl);
   paintAll(true);
+  fetchStatus().then((d) => {
+    if (!d || !d.items) return; RV = d.items; const c = d.counts || {};
+    rv.textContent = `اعتماد الأسئلة: ✔ ${AR(c.approved || 0)} معتمد · ✎ ${AR(c.needs_edit || 0)} فيه ملاحظة`; paintAll(false);
+  }).catch(() => {});
   loadAllBanks().then(() => paintAll(false)).catch(() => {}); // بنوك الأسئلة تُحمَّل عند الطلب: نُحمّلها كلها ليظهر المحتوى كاملاً
   return root;
 }

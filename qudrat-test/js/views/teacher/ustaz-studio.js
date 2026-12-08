@@ -7,10 +7,20 @@ import { h, toast } from '../../core/dom.js';
 import { rich } from '../../core/math.js';
 import * as store from '../../store/ustaz.js';
 import { tabbed } from '../../components/tabs.js';
-import { REPORT_WHATSAPP } from '../../core/brand.js';
+import { REPORT_WHATSAPP, supervisor } from '../../core/brand.js';
+import { scopeAllowsTopic, staffScope } from '../../core/staff-scope.js';
 
-const STAGE_LABEL = { idea: 'الفكرة', rule: 'القاعدة', example: 'مثال', corner: 'ركن الأستاذ' };
-const STAGE_HINT = {
+const VB = () => staffScope() === 'verbal';
+const STAGE_LABEL_Q = { idea: 'الفكرة', rule: 'القاعدة', example: 'مثال', corner: 'ركن الأستاذ' };
+const STAGE_LABEL_V = { idea: 'الفكرة', rule: 'الطريقة', example: 'مثال محلول', corner: 'ركن الأستاذ' };
+const STAGE_LABEL = new Proxy({}, { get: (_, k) => (VB() ? STAGE_LABEL_V : STAGE_LABEL_Q)[k] });
+const STAGE_HINT_V = {
+  idea: 'اشرح نوع السؤال بكلماتك: ما المطلوب فيه وكيف يبدو في الاختبار؟',
+  rule: 'اشرح طريقة الحل خطوة بخطوة، وحذّر من الفخاخ التي يقع فيها الطلاب.',
+  example: 'حلّ سؤالاً أمام الطالب: اقرأ السؤال، حلّل الخيارات، ثم اشرح لماذا الإجابة صحيحة ولماذا غيرها خطأ.',
+  corner: 'مساحتك الحرّة: نصائح، حيل سريعة، أو أي شيء تحب إضافته.',
+};
+const STAGE_HINT_Q = {
   idea: 'اشرح فكرة الدرس بكلماتك: ما المقصود وما فائدته؟',
   rule: 'اشرح القاعدة وطريقة التفكير، وانتبه للفخاخ الشائعة.',
   example: 'حلّ مثالًا خطوة بخطوة أمام الطالب.',
@@ -98,7 +108,7 @@ export function studioView(ctx = {}) {
   function paintUnits() {
     unitSel.replaceChildren(...units.map((u) => {
       const filled = store.STAGES.filter((s) => stageCount(u.id, s) > 0).length;
-      return h('option', { value: u.id, selected: u.id === unitId ? '' : null }, `${unitTitle(u)}  —  ${filled ? `✓ ${filled}/4 مراحل` : 'لا شرح بعد'}`);
+      return h('option', { value: u.id, selected: u.id === unitId ? '' : null }, `${unitTitle(u)}  —  ${filled ? `✓ ${filled} من ٤ مراحل` : 'لا شرح بعد'}`);
     }));
     unitSel.value = unitId;
   }
@@ -110,14 +120,14 @@ export function studioView(ctx = {}) {
         h('span', { class: 'st-tab-t' }, STAGE_LABEL[s]),
         h('span', { class: `st-tab-n${n ? ' on' : ''}` }, n ? `${n} ✓` : 'فارغ'));
     }));
-    hintEl.textContent = STAGE_HINT[stage] || '';
+    hintEl.textContent = (VB() ? STAGE_HINT_V : STAGE_HINT_Q)[stage] || '';
   }
 
   let mode = '';
   const MODES = [
     ['rec', '🎥', 'تسجيل مباشر', 'كاميرا أو شاشة أو صوت'],
     ['up', '📁', 'رفع ملف', 'فيديو أو صوت أو صورة'],
-    ['txt', '✍️', 'شرح كتابي', 'نص مع معادلات'],
+    ['txt', '✍️', 'شرح كتابي', VB() ? 'نص الشرح والأمثلة' : 'نص مع معادلات'],
     ['board', '🖊️', 'سبّورة', 'اكتب بخط يدك'],
   ];
   function paintModes() {
@@ -186,18 +196,18 @@ export function studioView(ctx = {}) {
   }
   async function move(it, items, idx, dir) {
     const j = idx + dir;
-    if (j < 0 || j >= items.length || isShipped(items[j]) || isShipped(it)) return;
+    if (j < 0 || j >= items.length) return;
     if (typeof store.moveItem === 'function') { await store.moveItem(unitId, stage, it.id, dir); return paintAll(); }
     const lo = Math.min(idx, j);
     const tail = items.slice(lo);
     const a = idx - lo; const b = j - lo;
     [tail[a], tail[b]] = [tail[b], tail[a]];
-    if (tail.some(isShipped)) return toast('لا يمكن إعادة ترتيب عناصر مدمجة مع التطبيق');
     await rebuild(items, lo, tail);
   }
   async function del(it) {
-    if (!confirm(`حذف «${it.title || TYPE_LABEL[it.type]}» نهائيًا؟`)) return;
-    try { await store.removeItem(unitId, stage, it.id); toast('تم الحذف'); } catch (e) { toast('تعذّر الحذف'); }
+    const msg = isShipped(it) ? `إخفاء «${it.title || TYPE_LABEL[it.type]}»؟ يختفي من جهازك ومن تطبيق كل الطلاب فوراً (سنطلب رقمك السري مرة واحدة).` : `حذف «${it.title || TYPE_LABEL[it.type]}» نهائيًا؟`;
+    if (!confirm(msg)) return;
+    try { const res = await store.removeItem(unitId, stage, it.id); toast(res === 'local' ? 'أُخفي على جهازك فقط. تعذّر الوصول للخادم، أعد المحاولة لاحقاً.' : 'تم الحذف'); } catch (e) { toast('تعذّر الحذف'); }
     paintAll();
   }
 
@@ -211,10 +221,19 @@ export function studioView(ctx = {}) {
     return box;
   }
 
+  function paintHidden() {
+    const hd = store.hiddenShipped ? store.hiddenShipped() : [];
+    if (hd.length) listEl.append(h('div', { class: 'st-item' },
+      h('strong', { class: 'st-item-t' }, `محذوف من المنشور (${hd.length})`),
+      h('div', { class: 'st-item-a' },
+        h('button', { type: 'button', class: 'st-btn sm', onClick: async () => { const t = hd.map((x) => `${x.unit}:${x.stage} ${x.id} ${x.title}`).join('\n'); try { await navigator.clipboard.writeText(t); toast('نُسخت القائمة'); } catch { prompt('انسخ القائمة', t); } } }, 'نسخ قائمة المحذوف'),
+        h('button', { type: 'button', class: 'st-btn sm', onClick: () => { store.restoreHidden(); toast('أُعيد المحذوف'); paintAll(); } }, 'استرجاع الكل'))));
+  }
+
   function paintList() {
     const items = ready(() => store.listItems(unitId, stage)) || [];
     listTitle.textContent = `ما أضفته في «${STAGE_LABEL[stage]}» (${items.length})`;
-    if (!items.length) { listEl.replaceChildren(h('div', { class: 'st-empty' }, 'لا يوجد شرح لهذه المرحلة بعد. اختر إحدى طرق الإضافة بالأعلى.')); return; }
+    if (!items.length) { listEl.replaceChildren(h('div', { class: 'st-empty' }, 'لا يوجد شرح لهذه المرحلة بعد. اختر إحدى طرق الإضافة بالأعلى.')); paintHidden(); return; }
     listEl.replaceChildren(...items.map((it, idx) => {
       const ship = isShipped(it);
       const dis = busy ? '' : null;
@@ -225,12 +244,13 @@ export function studioView(ctx = {}) {
           ship ? h('span', { class: 'st-ship' }, 'منشور مع التطبيق') : null,
           it.duration ? h('span', { class: 'st-dur' }, fmtTime(it.duration)) : null),
         itemPreview(it),
-        ship ? null : h('div', { class: 'st-item-a' },
+        h('div', { class: 'st-item-a' },
           h('button', { type: 'button', class: 'st-btn sm', disabled: dis || (idx === 0 ? '' : null), 'aria-label': 'تحريك للأعلى', onClick: () => move(it, items, idx, -1) }, '▲ أعلى'),
           h('button', { type: 'button', class: 'st-btn sm', disabled: dis || (idx === items.length - 1 ? '' : null), 'aria-label': 'تحريك للأسفل', onClick: () => move(it, items, idx, 1) }, '▼ أسفل'),
           h('button', { type: 'button', class: 'st-btn sm', disabled: dis, onClick: () => rename(it, items, idx) }, '✏️ تسمية'),
           h('button', { type: 'button', class: 'st-btn sm danger', disabled: dis, onClick: () => del(it) }, '🗑 حذف')));
     }));
+    paintHidden();
     if (busy) listEl.prepend(h('div', { class: 'st-busy' }, 'جارٍ التنفيذ… لا تغلق الصفحة'));
   }
 
@@ -271,7 +291,7 @@ export function studioView(ctx = {}) {
   root.append(
     h('header', { class: 'st-head' },
       h('h1', null, 'استوديو الأستاذ'),
-      h('p', { class: 'st-sub' }, 'سجّل شرحك أو ارفعه أو اكتبه، وسيظهر للطالب موسومًا باسم «الأستاذ إبراهيم البربري».')),
+      h('p', { class: 'st-sub' }, 'سجّل شرحك أو ارفعه أو اكتبه، وسيظهر للطالب موسومًا باسم «' + supervisor() + '».')),
     h('section', { class: 'st-card' },
       h('label', { class: 'st-lbl', for: 'st-unit' }, '١) اختر الوحدة'),
       (unitSel.id = 'st-unit', unitSel),
@@ -294,7 +314,7 @@ export function studioView(ctx = {}) {
   root.append(h('div', { class: 'st-loading', id: 'st-loading' }, 'جارٍ التحميل…'));
   Promise.resolve(store.getUnits()).then(async (data) => {
     try { await store.loadShipped(); } catch (e) { /* اختياري */ }
-    units = normalizeUnits(data);
+    units = normalizeUnits(data).filter((u) => scopeAllowsTopic(u.topic || u.id));
     if (!units.find((u) => u.id === unitId)) unitId = units[0] ? units[0].id : '';
     root.querySelector('#st-loading')?.remove();
     if (!units.length) { root.prepend(h('div', { class: 'st-empty' }, 'لا توجد وحدات بعد.')); return; }
@@ -491,7 +511,7 @@ function uploadPanel({ commit, register }) {
  *  شرح كتابي
  * ==================================================================== */
 function textPanel({ commit }) {
-  const ta = h('textarea', { class: 'st-input st-ta', id: 'st-ta', rows: '7', 'aria-label': 'نص الشرح', placeholder: 'اكتب الشرح هنا…\nمثال: النسبة **٣ : ٥** تعني $ {3|5} $\nالمربع: $ x^{2} $' });
+  const ta = h('textarea', { class: 'st-input st-ta', id: 'st-ta', rows: '7', 'aria-label': 'نص الشرح', placeholder: VB() ? 'اكتب الشرح هنا…\nمثال: **السؤال:** الكلمة المناسبة للفراغ…\n**الإجابة:** ب، لأن…' : 'اكتب الشرح هنا…\nمثال: النسبة **٣ : ٥** تعني $ {3|5} $\nالمربع: $ x^{2} $' });
   const title = h('input', { type: 'text', class: 'st-input', id: 'st-txt-title', 'aria-label': 'عنوان', placeholder: 'عنوان (اختياري)', maxlength: '80' });
   const prev = h('div', { class: 'st-text st-preview', id: 'st-txt-prev' }, h('span', { class: 'st-note' }, 'ستظهر المعاينة هنا'));
   const upd = () => { prev.innerHTML = ta.value.trim() ? formatText(ta.value) : '<span class="st-note">ستظهر المعاينة هنا</span>'; };
@@ -509,11 +529,12 @@ function textPanel({ commit }) {
     title,
     h('div', { class: 'st-fmt' },
       h('button', { type: 'button', class: 'st-btn sm', onClick: () => wrap('**') }, 'B عريض'),
-      h('button', { type: 'button', class: 'st-btn sm', onClick: () => wrap('$ ', ' $', 'x^{2}') }, 'ƒ معادلة'),
-      h('button', { type: 'button', class: 'st-btn sm', onClick: () => wrap('{', '}', '1|2') }, '½ كسر'),
-      h('button', { type: 'button', class: 'st-btn sm', onClick: () => wrap('^{', '}', '2') }, 'x² أُسّ')),
+      ...(VB() ? [] : [
+        h('button', { type: 'button', class: 'st-btn sm', onClick: () => wrap('$ ', ' $', 'x^{2}') }, 'ƒ معادلة'),
+        h('button', { type: 'button', class: 'st-btn sm', onClick: () => wrap('{', '}', '1|2') }, '½ كسر'),
+        h('button', { type: 'button', class: 'st-btn sm', onClick: () => wrap('^{', '}', '2') }, 'x² أُسّ')])),
     ta,
-    h('p', { class: 'st-note' }, 'سطر جديد = ينتقل لسطر جديد. **كلمة** = عريض. المعادلات بين علامتي $ مثل: $ {3|5} + x^{2} $ (الكسر داخل { | }).'),
+    h('p', { class: 'st-note' }, VB() ? 'سطر جديد = ينتقل لسطر جديد. **كلمة** = عريض.' : 'سطر جديد = ينتقل لسطر جديد. **كلمة** = عريض. المعادلات بين علامتي $ مثل: $ {3|5} + x^{2} $ (الكسر داخل { | }).'),
     h('div', { class: 'st-lbl' }, 'المعاينة'), prev,
     h('div', { class: 'st-row ctl' }, saveBtn));
   return { node, dispose() {} };

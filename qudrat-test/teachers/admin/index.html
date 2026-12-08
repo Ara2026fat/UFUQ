@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F7F3E8">
+<title>بوابة الإدارة — أفق</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+@font-face{font-family:'Tajawal';font-weight:500;font-display:swap;src:url('/fonts/tajawal-arabic-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Tajawal';font-weight:800;font-display:swap;src:url('/fonts/tajawal-arabic-800-normal.woff2') format('woff2')}
+:root{--paper:#F7F3E8;--card:#fff;--line:#E6DDC3;--ink:#0D1B3E;--ink2:#51607F;--blue:#1F63D6;--blue2:#123F9E;--gold:#D9A21B}
+@media(prefers-color-scheme:dark){:root{--paper:#0B1630;--card:#14234A;--line:#25396E;--ink:#EAF0FF;--ink2:#A9B8DA;--blue:#4C9BF5;--blue2:#2E6FD8}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--paper);color:var(--ink);font-family:'Tajawal',system-ui,sans-serif;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+main{width:100%;max-width:460px}
+.logo{width:84px;height:84px;border-radius:22px;display:block;margin:0 auto 14px;background:#fff;box-shadow:0 10px 24px -14px rgba(13,27,62,.5)}
+h1{font-size:1.6rem;font-weight:800;text-align:center;margin:0 0 4px}
+p.sub{text-align:center;color:var(--ink2);margin:0 0 26px}
+a.door{display:flex;align-items:center;gap:14px;min-height:76px;padding:14px 18px;margin:0 0 12px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+a.door:hover,a.door:focus-visible{border-color:var(--blue);transform:translateY(-2px);outline:none}
+a.door:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 35%,transparent)}
+.dot{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.2rem;background:var(--blue)}
+.admin .dot{background:var(--gold);color:#3a2700}.verbal .dot{background:#9b2c4a}
+.t{font-weight:800;font-size:1.1rem;line-height:1.4}.d{color:var(--ink2);font-size:.92rem}
+.go{margin-inline-start:auto;color:var(--ink2);font-size:1.3rem}
+.back{display:block;text-align:center;margin-top:18px;color:var(--ink2);font-size:.9rem;text-decoration:none}
+@media(prefers-reduced-motion:reduce){a.door{transition:none}}
+</style></head>
+<body><main>
+<img class="logo" src="/icons/logo-sm.png" alt="أفق">
+<h1>بوابة الإدارة</h1>
+<p class="sub">اختر الباب لتسجيل الدخول</p>
+<a class="door admin" href="/#/staff/admin"><span class="dot">م</span><span><div class="t">الإدارة</div><div class="d">القسمان، المشتركون، الإعدادات</div></span><span class="go">‹</span></a>
+<a class="door" href="/#/staff/ibrahim"><span class="dot">ك</span><span><div class="t">القسم الكمي</div><div class="d">دخول مشرف القسم</div></span><span class="go">‹</span></a>
+<a class="door verbal" href="/#/staff/ahmed"><span class="dot">ل</span><span><div class="t">القسم اللفظي</div><div class="d">دخول مشرف القسم</div></span><span class="go">‹</span></a>
+<a class="back" href="/">العودة إلى التطبيق</a>
+</main></body></html>

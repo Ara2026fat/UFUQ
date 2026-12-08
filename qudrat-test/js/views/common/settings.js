@@ -3,15 +3,18 @@ import { h, toast } from '../../core/dom.js';
 import { storage } from '../../store/storage.js';
 import { repo } from '../../store/repo.js';
 import { tabbed } from '../../components/tabs.js';
-import { COPYRIGHT, BUILD, REPORT_WHATSAPP } from '../../core/brand.js';
+import { BUILD, REPORT_WHATSAPP, supervisor, supervisedBy } from '../../core/brand.js';
 import { session } from '../../core/auth.js';
 import { isTrial } from '../../core/trial.js';
+import { isStaff } from '../../core/staff.js';
+import { unlockAny, lockStaffAll as lockStaff } from '../../core/staff-pin.js';
+import { ACCOUNTS, staffLogin } from '../../core/staff-scope.js';
 
 export const VERSION = '١٫٠ — النسخة التجريبية';
 export const getPrefs = () => ({ theme: 'auto', size: 'm', calm: false, ...storage.get('prefs', {}) });
 export function applyPrefs() {
   const p = getPrefs(), r = document.documentElement;
-  if (p.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', p.theme);
+  r.setAttribute('data-theme', 'light'); // التصميم الحالي فاتح فقط؛ الوضع الداكن للجهاز كان يجعل الخط فاتحاً فوق خلفية فاتحة
   r.style.fontSize = { s: '15px', m: '16px', l: '18px', xl: '20px' }[p.size] || '16px';
   r.classList.toggle('calm', !!p.calm);
 }
@@ -45,7 +48,7 @@ function aboutPane() {
     h('img', { src: 'icons/logo-sm.png', alt: '' }),
     h('h2', null, 'أفق قدرات كمي ولفظي'),
     h('div', { class: 'ab-pt' }, 'ثمرة شراكة تعليمية'),
-    h('div', { class: 'ab-nm' }, h('span', null, 'عرفات الراجحي'), h('i', null, '◆'), h('span', null, 'الأستاذ إبراهيم البربري')),
+    h('div', { class: 'ab-nm' }, h('span', null, 'عرفات الراجحي'), h('i', null, '◆'), h('span', null, supervisor())),
     h('div', { class: 'ab-cr' }, '© ٢٠٢٦ أفق — جميع الحقوق محفوظة'),
     h('div', { class: 'ab-q' }, 'لا تحفظ الحل… افهم لماذا أخطأت'));
   return h('section', { class: 'about' }, tabbed({ key: 'about', tabs: [{ id: 'A0', label: 'عني', render: () => t1 }, { id: 'A1', label: 'المساعدة', render: () => t2 }, { id: 'A2', label: 'من نحن', render: () => t3 }] }));
@@ -79,7 +82,7 @@ const OFFITEMS = [
   { id: 'video', title: 'الفيديوهات — دروس الأستاذ', size: '٤٣ ميجابايت تقريباً', urls: async () => { const j = await (await fetch('data/learn/ustaz-media.json')).json(); return Object.values(j.items).flat().flatMap((x) => [x.src, x.poster]).filter(Boolean).map((u) => u.split('?')[0]); } },
 ];
 function offlinePane() {
-  if (isTrial()) return h('div', { class: 'card stack' }, h('h3', null, '🔒 تحميل الملفات'), h('p', { class: 'muted' }, 'تحميل الأسئلة وفيديوهات الأستاذ للعمل دون إنترنت يُفتح مع الدورة الكاملة.'));
+  if (isTrial()) return h('div', { class: 'card stack' }, h('h3', null, 'تحميل الملفات'), h('p', { class: 'muted' }, 'تحميل الأسئلة وفيديوهات الأستاذ للعمل دون إنترنت يُفتح مع الدورة الكاملة.'));
   const RUNS = [];
   const st = () => storage.get('offline', {});
   const rows = OFFITEMS.map((it) => {
@@ -109,15 +112,60 @@ function offlinePane() {
     all, ...rows);
 }
 
+function staffRow() {
+  if (isStaff()) {
+    const pmsg = h('small', { class: 'muted', role: 'status' });
+    const inp = (ph, lab) => h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, placeholder: ph, 'aria-label': lab, style: 'direction:ltr;text-align:center;max-width:130px' });
+    const oldP = inp('الحالي', 'الرقم السري الحالي'), newP = inp('الجديد', 'الرقم السري الجديد');
+    const pbox = h('div', { class: 'row-wrap', hidden: true }, oldP, newP, h('button', { class: 'btn sm primary', type: 'button', onClick: async () => {
+      const tok = (() => { try { return localStorage.getItem('qk_adm') || sessionStorage.getItem('qk_stok') || ''; } catch { return ''; } })();
+      if (!/^\d{6}$/.test(newP.value.trim())) { pmsg.textContent = 'الرقم الجديد ٦ أرقام'; return; }
+      if (!tok) { pmsg.textContent = 'أعد دخول الفريق ثم حاول مرة أخرى'; return; }
+      pmsg.textContent = 'جارٍ الحفظ…';
+      try { const { api } = await import('../../core/auth.js'); const r = await api('/api/me/pin', { method: 'POST', token: tok, body: { old_pin: oldP.value.trim(), new_pin: newP.value.trim() } }); pmsg.textContent = r.status === 200 ? 'تم تغيير الرقم السري' : ((r.data && r.data.error) || 'تعذّر التغيير'); if (r.status === 200) { oldP.value = newP.value = ''; } } catch { pmsg.textContent = 'تعذّر الاتصال'; }
+    } }, 'حفظ'));
+    const pkRow = (() => {
+      const msg = h('small', { class: 'muted', role: 'status' });
+      const lg = staffLogin() || 'admin';
+      const btn = h('button', { class: 'btn sm primary', type: 'button', id: 'pk-enable', onClick: async () => {
+        const P = await import('../../core/passkey.js');
+        msg.textContent = 'اتبع تعليمات الجوال…';
+        const r = await P.enablePasskey(); msg.textContent = r.msg;
+        if (r.ok) { btn.textContent = 'تفعيل جهاز آخر'; off.hidden = false; }
+      } }, 'تفعيل');
+      const off = h('button', { class: 'btn sm ghost', type: 'button', hidden: true, id: 'pk-off', onClick: async () => {
+        const P = await import('../../core/passkey.js');
+        const items = await P.listPasskeys();
+        if (!items.length) { P.disableHere(lg); off.hidden = true; msg.textContent = 'لا توجد بصمات مفعّلة'; return; }
+        if (!confirm(`سيُلغى الدخول بالبصمة على كل الأجهزة (${items.length}). متأكد؟`)) return;
+        for (const it of items) await P.removePasskey(it.id, lg);
+        P.disableHere(lg); off.hidden = true; btn.textContent = 'تفعيل'; msg.textContent = 'أُلغيت البصمة';
+      } }, 'إلغاء الكل');
+      import('../../core/passkey.js').then((P) => {
+        if (!P.pkSupported()) { btn.disabled = true; msg.textContent = 'غير مدعومة في هذا المتصفح (افتح الموقع من Chrome أو Safari)'; return; }
+        if (P.pkEnabledHere(lg)) { btn.textContent = 'تفعيل جهاز آخر'; off.hidden = false; msg.textContent = 'مفعّلة على هذا الجهاز'; }
+      });
+      return h('div', { class: 'set-row' }, h('div', { class: 'set-l' }, h('b', null, 'الدخول ببصمة الجوال'), msg), h('div', { class: 'row-wrap' }, btn, off));
+    })();
+    return h('div', { class: 'stack' },
+      h('div', { class: 'set-row' }, h('div', { class: 'set-l' }, h('b', null, 'وضع الفريق'), h('small', { class: 'muted' }, staffLogin() ? `أنت الآن: ${ACCOUNTS[staffLogin()].label}` : 'أنت الآن بصلاحيات الأستاذ والإدارة.')),
+        h('button', { class: 'btn sm ghost', type: 'button', onClick: () => { lockStaff(); location.hash = '#/'; location.reload(); } }, 'خروج الفريق')),
+      h('div', { class: 'set-row' }, h('div', { class: 'set-l' }, h('b', null, 'تغيير رقمي السري'), pmsg),
+        h('div', { class: 'stack' }, h('button', { class: 'btn sm ghost', type: 'button', onClick: () => { pbox.hidden = !pbox.hidden; } }, 'تغيير'), pbox)),
+      pkRow);
+  }
+  return null; // دخول المعلّمين من الرابط الخاص /teachers فقط
+}
+
 export function settingsView() {
   const file = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onChange: (e) => e.target.files[0] && importData(e.target.files[0]) });
   const secs = [
     h('section', { class: 'card stack' }, h('h2', null, 'المظهر'),
-      seg('السمة', 'theme', [['auto', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن']]),
       seg('حجم الخط', 'size', [['s', 'صغير'], ['m', 'عادي'], ['l', 'كبير'], ['xl', 'أكبر']]),
       seg('الحركة', 'calm', [[false, 'عادية'], [true, 'هادئة (أقل حركة)']]),
       (() => { const K = 'qk_mentor_always'; let cur = true; try { cur = localStorage.getItem(K) !== '0'; } catch (e) { /* */ } const box = h('div', { class: 'set-seg', role: 'group', 'aria-label': 'المرشد' }, [[true, 'يظهر دائماً'], [false, 'عند الحاجة']].map(([v, t]) => h('button', { type: 'button', class: 'btn sm ' + (cur === v ? 'primary' : 'ghost'), 'aria-pressed': String(cur === v), onClick: () => { try { localStorage.setItem(K, v ? '1' : '0'); if (v) { localStorage.removeItem('qk_mentor_x'); sessionStorage.removeItem('qk_mentor_force'); } } catch (e) { /* */ } box.querySelectorAll('button').forEach((b, j) => { const on = !!j === !v; b.className = 'btn sm ' + (on ? 'primary' : 'ghost'); b.setAttribute('aria-pressed', String(on)); }); } }, t))); return h('div', { class: 'set-row' }, h('div', { class: 'set-l' }, h('b', null, 'المرشد'), h('small', { class: 'muted' }, 'يرافقك في الصفحة الرئيسية بتوجيهات اليوم. «عند الحاجة» يصغّره إلى زر بعد أن تنتظم.')), box); })(),
-      (() => { const cur = helpEnabled(); const box = h('div', { class: 'set-seg', role: 'group', 'aria-label': 'زر الشرح' }, [[true, 'مفعّل'], [false, 'متوقف']].map(([v, t]) => h('button', { type: 'button', class: 'btn sm ' + (cur === v ? 'primary' : 'ghost'), 'aria-pressed': String(cur === v), onClick: () => { setHelpEnabled(v); box.querySelectorAll('button').forEach((b, i) => { const on = !!i === !v; b.className = 'btn sm ' + (on ? 'primary' : 'ghost'); b.setAttribute('aria-pressed', String(on)); }); } }, t))); return h('div', { class: 'set-row' }, h('div', { class: 'set-l' }, h('b', null, 'زر الشرح (؟)'), h('small', { class: 'muted' }, 'يشرح لك كل أيقونة في التطبيق. أوقفه متى لم تعد بحاجة إليه.')), box); })()),
+      (() => { const cur = helpEnabled(); const box = h('div', { class: 'set-seg', role: 'group', 'aria-label': 'زر الشرح' }, [[true, 'مفعّل'], [false, 'متوقف']].map(([v, t]) => h('button', { type: 'button', class: 'btn sm ' + (cur === v ? 'primary' : 'ghost'), 'aria-pressed': String(cur === v), onClick: () => { setHelpEnabled(v); box.querySelectorAll('button').forEach((b, i) => { const on = !!i === !v; b.className = 'btn sm ' + (on ? 'primary' : 'ghost'); b.setAttribute('aria-pressed', String(on)); }); } }, t))); return h('div', { class: 'set-row' }, h('div', { class: 'set-l' }, h('b', null, 'زر الشرح (؟)'), h('small', { class: 'muted' }, 'يشرح لك كل أيقونة في التطبيق. أوقفه متى لم تعد بحاجة إليه.')), box); })(),
+      staffRow()),
     h('section', { class: 'card stack' }, h('h2', null, 'جدولي'),
       h('p', { class: 'muted small' }, 'حدّد أوقات مذاكرتك وتدريبك في اليوم، وعدّلها متى شئت.'),
       h('a', { class: 'btn primary', href: '#/plan' }, 'ضبط جدولي')),
@@ -134,7 +182,7 @@ export function settingsView() {
           const t = e.target.value; e.target.selectedIndex = 0; if (!t) return;
           window.open(`https://wa.me/${REPORT_WHATSAPP}?text=${encodeURIComponent(`${t}\nالنسخة: ${BUILD}\nالتفاصيل: `)}`, '_blank', 'noopener');
         } },
-          h('option', { value: '' }, '💬 تواصل مع المطوّرين'),
+          h('option', { value: '' }, 'تواصل مع المطوّرين'),
           h('option', { value: 'بلاغ: خطأ في سؤال أو إجابة' }, 'خطأ في سؤال أو إجابة'),
           h('option', { value: 'بلاغ: مشكلة في التطبيق' }, 'مشكلة في عمل التطبيق'),
           h('option', { value: 'بلاغ: مشكلة في فيديو أو صوت' }, 'مشكلة في فيديو أو صوت'),
@@ -152,7 +200,7 @@ export function settingsView() {
 
 const doc = (title, blocks, groups) => () => h('article', { class: 'stack page-narrow doc' },
   h('div', { class: 'page-head' }, h('h1', null, title)),
-  tabbed({ key: 'doc:' + title, tabs: groups.map(([label, ...idx], i) => ({ id: 'D' + i, label, render: () => h('div', { class: 'card stack' }, ...idx.flatMap((k) => { const [hd, ...ps] = blocks[k]; return [h('h2', null, hd), ...ps.map((t) => h('p', null, t))]; })) })) }),
+  tabbed({ key: 'doc:' + title, tabs: groups.map(([label, ...idx], i) => ({ id: 'D' + i, label, render: () => h('div', { class: 'card stack' }, ...idx.flatMap((k) => { const [hd, ...ps] = (typeof blocks === 'function' ? blocks() : blocks)[k]; return [h('h2', null, hd), ...ps.map((t) => h('p', null, t))]; })) })) }),
   h('p', { class: 'muted small' }, `آخر تحديث: ${BUILD} — النسخة التجريبية.`),
   h('a', { class: 'btn ghost', href: '#/settings' }, 'العودة للإعدادات'));
 
@@ -165,14 +213,15 @@ export const privacyView = doc('سياسة الخصوصية', [
   ['الأطفال', 'لا نجمع بيانات شخصية من أحد. ننصح أولياء الأمور بمتابعة استخدام أبنائهم للتطبيق.'],
   ['التغييرات', 'عند إضافة حسابات أو مزامنة عبر الإنترنت سنحدّث هذه السياسة قبل العمل بها، ونبيّن ما سيُحفظ ولماذا.'],
 ], [['ما نجمعه', 0], ['تقدّمك', 1], ['الاستضافة', 2], ['ولي الأمر', 3], ['الحذف والأطفال', 4, 5], ['التغييرات', 6]]);
-export const termsView = doc('شروط الاستخدام', [
-  ['النسخة التجريبية', 'تقدّم «أفق» هذه النسخة بوصفها الإطلاق التجريبي للمنصة، وتُوسَّع وتُحسَّن باستمرار بإشراف الأستاذ إبراهيم البربري، وقد تتغير بعض الميزات والمحتوى خلال هذه المرحلة. ملاحظاتك تصنع النسخة الكاملة، فلا تتردد في إرسالها.'],
+export const termsView = doc('شروط الاستخدام', () => [
+  ['النسخة التجريبية', 'تقدّم «أفق» هذه النسخة بوصفها الإطلاق التجريبي للمنصة، وتُوسَّع وتُحسَّن باستمرار ' + supervisedBy() + '، وقد تتغير بعض الميزات والمحتوى خلال هذه المرحلة. ملاحظاتك تصنع النسخة الكاملة، فلا تتردد في إرسالها.'],
   ['الغرض', 'التطبيق أداة تعليمية للتدرّب على القدرات (الكمي واللفظي). هو وسيلة مساعدة للتعلّم ولا يضمن نتيجة معيّنة في الاختبار.'],
-  ['المحتوى', 'الأسئلة والشروحات والتصاميم والتسجيلات الصوتية حقوقها محفوظة لـ«أفق قدرات كمي ولفظي»، بإشراف الأستاذ إبراهيم البربري. يُسمح بالاستخدام الشخصي للدراسة، ولا يجوز نسخ المحتوى أو إعادة نشره أو بيعه.'],
+  ['الإشراف', 'هذا القسم ' + supervisedBy() + '، وهو من يعتمد مادته. لكل قسم محتواه وإحصاءاته المستقلة.'],
+  ['المحتوى', 'الأسئلة والشروحات والتصاميم والتسجيلات الصوتية حقوقها محفوظة لـ«أفق قدرات كمي ولفظي»، ' + supervisedBy() + '. يُسمح بالاستخدام الشخصي للدراسة، ولا يجوز نسخ المحتوى أو إعادة نشره أو بيعه.'],
   ['دقة المحتوى', 'نبذل جهدنا في دقة الأسئلة والحلول، وقد يخضع بعضها للمراجعة والتحديث. إن وجدتَ خطأً فأبلغنا عبر أيقونة البلاغ.'],
   ['الاستخدام المقبول', 'لا يجوز محاولة اختراق التطبيق أو الوصول إلى ما لم يُتَح لك أو استخدامه لغير غرضه التعليمي.'],
   ['التغييرات', 'قد تتغير ميزات التطبيق وهذه الشروط مع تطوّره، واستمرارك في الاستخدام يعني موافقتك على النسخة الحالية.'],
-], [['النسخة التجريبية', 0], ['الغرض', 1], ['المحتوى', 2], ['الدقة', 3], ['الاستخدام والتغيير', 4, 5]]);
+], [['النسخة التجريبية', 0], ['الغرض', 1, 2], ['المحتوى', 3], ['الدقة', 4], ['الاستخدام والتغيير', 5, 6]]);
 export const helpView = doc('مركز المساعدة', [
   ['كيف أبدأ؟', 'من الرئيسية افتح «جولة اليوم» وأتمّ جولاتها. يتكيّف التطبيق مع مستواك: يبسّط حين تتعثّر ويرفع الصعوبة حين تتقدّم.'],
   ['ماذا يحدث إذا أخطأت؟', 'تُعرض لك فكرة الحل ولماذا اخترتَ ذلك الخيار، ثم مثال مشابه. وتجد أسئلتك الخاطئة في «أخطائي» لتعيدها لاحقاً.'],

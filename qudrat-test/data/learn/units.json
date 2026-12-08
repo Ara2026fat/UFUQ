@@ -17,6 +17,17 @@
     "u_averages",
     "u_data_read"
    ]
+  },
+  {
+   "id": "verbal",
+   "title": "القدرات اللفظي",
+   "units": [
+    "v_analogy",
+    "v_completion",
+    "v_context",
+    "v_assoc",
+    "v_reading"
+   ]
   }
  ],
  "units": {
@@ -635,6 +646,136 @@
    },
    "order": 11,
    "status": "ufuq-draft"
+  },
+  "v_analogy": {
+   "id": "v_analogy",
+   "title": "التناظر اللفظي",
+   "skill": "v_analogy",
+   "topic": "v_analogy",
+   "track": "verbal",
+   "idea": {
+    "title": "التناظر",
+    "body": "سؤال يعطيك كلمتين بينهما علاقة، وعليك أن تختار الزوج الذي بينه العلاقة نفسها."
+   },
+   "rule": {
+    "title": "الطريقة",
+    "body": ""
+   },
+   "example": {
+    "prompt": "",
+    "steps": [],
+    "answer": ""
+   },
+   "checks": [],
+   "practice": {
+    "skill": "v_analogy"
+   },
+   "order": 1,
+   "status": "shell"
+  },
+  "v_completion": {
+   "id": "v_completion",
+   "title": "إكمال الجمل",
+   "skill": "v_completion",
+   "topic": "v_completion",
+   "track": "verbal",
+   "idea": {
+    "title": "إكمال الجمل",
+    "body": "جملة فيها فراغ أو فراغان، وعليك أن تختار الكلمة أو الكلمتين اللتين تكمّلان المعنى والسياق."
+   },
+   "rule": {
+    "title": "الطريقة",
+    "body": ""
+   },
+   "example": {
+    "prompt": "",
+    "steps": [],
+    "answer": ""
+   },
+   "checks": [],
+   "practice": {
+    "skill": "v_completion"
+   },
+   "order": 2,
+   "status": "shell"
+  },
+  "v_context": {
+   "id": "v_context",
+   "title": "الخطأ السياقي",
+   "skill": "v_context",
+   "topic": "v_context",
+   "track": "verbal",
+   "idea": {
+    "title": "الخطأ السياقي",
+    "body": "جملة فيها كلمة واحدة لا تناسب سياقها، وعليك أن تكتشفها."
+   },
+   "rule": {
+    "title": "الطريقة",
+    "body": ""
+   },
+   "example": {
+    "prompt": "",
+    "steps": [],
+    "answer": ""
+   },
+   "checks": [],
+   "practice": {
+    "skill": "v_context"
+   },
+   "order": 3,
+   "status": "shell"
+  },
+  "v_assoc": {
+   "id": "v_assoc",
+   "title": "الارتباط والاختلاف",
+   "skill": "v_assoc",
+   "topic": "v_assoc",
+   "track": "verbal",
+   "idea": {
+    "title": "الارتباط والاختلاف",
+    "body": "أربع كلمات ثلاث منها مرتبطة بعلاقة واحدة، وعليك أن تختار الكلمة المختلفة."
+   },
+   "rule": {
+    "title": "الطريقة",
+    "body": ""
+   },
+   "example": {
+    "prompt": "",
+    "steps": [],
+    "answer": ""
+   },
+   "checks": [],
+   "practice": {
+    "skill": "v_assoc"
+   },
+   "order": 4,
+   "status": "shell"
+  },
+  "v_reading": {
+   "id": "v_reading",
+   "title": "استيعاب المقروء",
+   "skill": "v_reading",
+   "topic": "v_reading",
+   "track": "verbal",
+   "idea": {
+    "title": "استيعاب المقروء",
+    "body": "نص قصير تتبعه أسئلة عن فكرته وتفاصيله ومعاني كلماته."
+   },
+   "rule": {
+    "title": "الطريقة",
+    "body": ""
+   },
+   "example": {
+    "prompt": "",
+    "steps": [],
+    "answer": ""
+   },
+   "checks": [],
+   "practice": {
+    "skill": "v_reading"
+   },
+   "order": 5,
+   "status": "shell"
   }
  }
 }

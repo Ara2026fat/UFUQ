@@ -33,7 +33,7 @@ export function learnHubView() {
       return;
     }
     const nv = ids.reduce((n, id) => n + videosOf(id).length, 0);
-    const vban = nv ? h('a', { class: 'lt-vban', href: '#/ustaz-lessons' }, h('span', { class: 'lt-vic', 'aria-hidden': 'true' }, '🎬'),
+    const vban = nv ? h('a', { class: 'lt-vban', href: '#/ustaz-lessons' }, h('span', { class: 'lt-vic', 'aria-hidden': 'true' }, ''),
       h('span', null, h('b', null, 'دروس الأستاذ المصوّرة'), h('small', null, `${AR(nv)} دروس — اضغط للمشاهدة`)), h('span', { class: 'lt-go', 'aria-hidden': 'true' }, '‹')) : null;
     const done = ids.filter((id) => unitStatus(id) === 'done').length;
     const cards = ids.map((id, i) => {
@@ -45,7 +45,7 @@ export function learnHubView() {
           h('span', { class: 'lt-utitle', html: rich(u.title) }),
           h('span', { class: 'lt-badges' },
             lk ? lockedChip() : h('span', { class: `lt-chip ${cls}` }, label),
-            (() => { const n = videosOf(id).length; return n ? h('span', { class: 'lt-chip ustaz' }, `🎬 ${AR(n)} ${n === 1 ? 'فيديو' : 'فيديوهات'} للأستاذ`) : hasUstaz(id) ? h('span', { class: 'lt-chip ustaz' }, 'فيه شرح الأستاذ') : null; })())),
+            (() => { const n = videosOf(id).length; return n ? h('span', { class: 'lt-chip ustaz' }, `${AR(n)} ${n === 1 ? 'فيديو' : 'فيديوهات'} للأستاذ`) : hasUstaz(id) ? h('span', { class: 'lt-chip ustaz' }, 'فيه شرح الأستاذ') : null; })())),
         h('span', { class: 'lt-go', 'aria-hidden': 'true' }, '‹')));
     });
     // وحدات المسار في تبويبات متساوية (حتى ٦ وحدات لكل تبويب)

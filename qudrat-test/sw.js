@@ -1,6 +1,6 @@
 // Offline shell: network-first (always fresh while online), cache fallback when offline.
 // Audio is left to the network (range requests). Bump CACHE to invalidate.
-const CACHE = 'qudrat-shell-v160';
+const CACHE = 'qudrat-shell-v229-ds';
 const OFF = 'ufuq-offline-v1'; // ما حمّله الطالب من الإعدادات للاستخدام بدون إنترنت — لا يُحذف مع تحديث النسخة
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => e.waitUntil(
@@ -21,7 +21,7 @@ self.addEventListener('fetch', (e) => {
   const big = u.pathname.includes('/audio/') || u.pathname.includes('/media/');
   if (big) { e.respondWith(fromOffline(r).then((x) => x || fetch(r))); return; }
   e.respondWith(caches.open(CACHE).then(async (c) => {
-    try { const res = await fetch(r); if (res.ok) c.put(r, res.clone()); return res; }
+    try { const res = await fetch(r, { cache: 'no-cache' }); if (res.ok) c.put(r, res.clone()); return res; }
     catch (err) { const hit = (await c.match(r)) || (await fromOffline(r)); if (hit) return hit; throw err; }
   }));
 });

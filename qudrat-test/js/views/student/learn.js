@@ -77,7 +77,7 @@ export function guidedView(ctx) {
   const head = (i) => h('div', { class: 'learn-head' },
     h('div', { class: 'steps-dots', role: 'progressbar', 'aria-valuenow': i, 'aria-valuemax': N, 'aria-label': `القسم ${i + 1} من ${N}` },
       L.sections.map((_, k) => h('i', { class: k < i ? 'done' : k === i ? 'cur' : '' }))),
-    h('small', { class: 'muted', dir: 'ltr' }, `${Math.min(i + 1, N)} / ${N}`));
+    h('small', { class: 'muted' }, `${Math.min(i + 1, N)} من ${N}`));
 
   /* ---------- start ---------- */
   function intro() {

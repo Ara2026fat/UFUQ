@@ -6,6 +6,7 @@ import { QuestionCard, optionsOf, stepsList } from '../../components/question.js
 import { loadAllBanks } from '../../store/bank.js';
 import * as eng from '../../engine/engine.js';
 import { examOpen } from '../../core/trial.js';
+import { getPart } from '../../store/part.js';
 
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const two = (n) => String(n).padStart(2, '0');
@@ -33,14 +34,14 @@ export function examView() {
   function persist() {
     if (!E) return;
     store.set({ mode: E.mode, sec: E.sec, phase: E.phase, ids: E.items.map((q) => q.id), answers: E.answers, flag: [...E.flag], idx: E.idx,
-      startedAt: E.startedAt, endsAt: E.endsAt, nextAt: E.nextAt, seen: [...E.seen], began: E.began,
-      secs: E.secs.map((s) => ({ n: s.n, right: s.right, total: s.total, blank: s.blank, used: s.used, part: s.part, rows: s.rows.map((r) => [r.q.id, r.picked]) })) });
+      startedAt: E.startedAt, endsAt: E.endsAt, nextAt: E.nextAt, seen: [...E.seen], began: E.began, qt: E.qt,
+      secs: E.secs.map((s) => ({ n: s.n, right: s.right, total: s.total, blank: s.blank, used: s.used, part: s.part, rows: s.rows.map((r) => [r.q.id, r.picked, r.t || 0]) })) });
   }
   function restore(L) {
     const spec = eng.EXAMS[L.mode]; if (!spec) return false;
-    const secs = (L.secs || []).map((s) => ({ ...s, rows: s.rows.map(([id, picked]) => ({ q: repo.get(id), picked })).filter((r) => r.q) }));
+    const secs = (L.secs || []).map((s) => ({ ...s, rows: s.rows.map(([id, picked, t]) => ({ q: repo.get(id), picked, t: t || 0 })).filter((r) => r.q) }));
     E = { mode: L.mode, spec, sec: L.sec, phase: L.phase, items: (L.ids || []).map((id) => repo.get(id)).filter(Boolean), answers: L.answers || {}, flag: new Set(L.flag || []), idx: L.idx || 0,
-      startedAt: L.startedAt, endsAt: L.endsAt, nextAt: L.nextAt, seen: new Set(L.seen || []), secs, began: L.began || Date.now() };
+      startedAt: L.startedAt, endsAt: L.endsAt, nextAt: L.nextAt, seen: new Set(L.seen || []), secs, began: L.began || Date.now(), qt: L.qt || {}, cur: null, curAt: 0 };
     return true;
   }
   function live(on) {
@@ -48,6 +49,8 @@ export function examView() {
     window.onbeforeunload = on ? (e) => { e.preventDefault(); e.returnValue = ''; return ''; } : null;
   }
   function stop() { clearInterval(timer); timer = null; live(false); }
+  /** يحسب الزمن الذي قضاه الطالب على السؤال المعروض حالياً (لتقرير ما بعد الاختبار). */
+  function lap() { const n = Date.now(); if (E && E.cur) E.qt[E.cur] = (E.qt[E.cur] || 0) + Math.max(0, n - E.curAt); if (E) E.curAt = n; }
   const partName = (items) => { const s = new Set(items.map((q) => eng.partOf(eng.skillOf(q)))); return s.size === 1 ? PART[[...s][0]] : 'مختلط'; };
 
   /* ---------- البداية ---------- */
@@ -75,7 +78,7 @@ export function examView() {
       h('div', { class: 'stack' }, Object.entries(eng.EXAMS).map(([k, sp]) => h('button', { class: 'card stack', type: 'button', style: 'text-align:start;cursor:pointer', onClick: () => (examOpen(k) ? intro(k) : toastLock()) },
         h('b', null, (examOpen(k) ? '' : 'مقفل: ') + sp.name), h('span', { class: 'muted small' }, `${sp.sections > 1 ? AR(sp.sections) + ' أقسام' : 'قسم واحد'} — ${qn(sp.per)} — ${mn(sp.mins)} للقسم`), h('span', { class: 'small' }, sp.note)))),
       info.log.length ? h('section', { class: 'card stack' }, h('h3', null, 'نتائجك السابقة'),
-        ...info.log.slice().reverse().map((l) => h('div', { class: 'row between small' }, h('span', null, `${eng.EXAMS[l.mode]?.name || l.mode} — اليوم ${AR(l.day + 1)}`), h('b', null, `${AR(l.right)} / ${AR(l.total)}`)))) : null);
+        ...info.log.slice().reverse().map((l) => h('div', { class: 'row between small' }, h('span', null, `${eng.EXAMS[l.mode]?.name || l.mode} — اليوم ${AR(l.day + 1)}`), h('b', null, `${AR(l.right)} من ${AR(l.total)}`)))) : null);
   }
   function toastLock() { const b = root.querySelector('.ex-lock') || h('div', { class: 'pending-note ex-lock' }); b.textContent = 'هذا النموذج في الدورة الكاملة. في التجربة المجانية جرّب «القسم المصغّر».'; if (!b.isConnected) root.prepend(b); }
 
@@ -96,13 +99,19 @@ export function examView() {
         h('h2', null, sp.name),
         h('p', { class: 'muted' }, 'اقرأ التعليمات، فالوقت يبدأ لحظة الضغط على «ابدأ الاختبار».'),
         h('ul', { class: 'ex-rules' }, rules.map((r) => h('li', null, r))),
+        (mode === 'full' && eng.EXAMS.mini && !((eng.examInfo().log || []).length))
+          ? h('div', { class: 'card soft stack' },
+            h('strong', null, 'أول محاكاة لك؟'),
+            h('p', { class: 'muted' }, `يمكنك أن تبدأ بـ«قياس أولي» قصير (${qn(eng.EXAMS.mini.sections * eng.EXAMS.mini.per)} في ${mn(eng.EXAMS.mini.sections * eng.EXAMS.mini.mins)}) تعرف منه مستواك أولاً. اختياري.`),
+            h('button', { class: 'btn', type: 'button', onClick: () => intro('mini') }, 'ابدأ القياس الأولي'))
+          : null,
         h('div', { class: 'row' },
           h('button', { class: 'btn primary', type: 'button', onClick: () => begin(mode) }, 'ابدأ الاختبار'),
           h('button', { class: 'btn ghost', type: 'button', onClick: start }, 'رجوع'))));
   }
   function begin(mode) {
     const spec = eng.EXAMS[mode];
-    E = { mode, spec, sec: 0, phase: 'run', items: [], answers: {}, flag: new Set(), idx: 0, startedAt: 0, endsAt: 0, nextAt: 0, seen: new Set(), secs: [], began: Date.now() };
+    E = { mode, spec, sec: 0, phase: 'run', items: [], answers: {}, flag: new Set(), idx: 0, startedAt: 0, endsAt: 0, nextAt: 0, seen: new Set(), secs: [], began: Date.now(), qt: {}, cur: null, curAt: 0 };
     live(true); openSection(Date.now());
   }
   function openSection(at) {
@@ -143,7 +152,7 @@ export function examView() {
 
   /* ---------- شاشة القسم ---------- */
   function show() {
-    const q = E.items[E.idx], total = E.items.length;
+    lap(); const q = E.items[E.idx], total = E.items.length; E.cur = q.id; E.curAt = Date.now(); persist();
     const card = QuestionCard(q, { onPick: (i) => { E.answers[q.id] = i; persist(); mark(); pal(); count(); } });
     const mark = () => card.el.querySelectorAll('.opt').forEach((b, i) => b.classList.toggle('picked', E.answers[q.id] === i));
     mark();
@@ -189,9 +198,11 @@ export function examView() {
   /* ---------- نهاية القسم ---------- */
   /** يُرجع true حين انتهى الاختبار كله (عُرضت النتيجة). */
   function finishSection(at) {
+    lap(); E.cur = null;
     const used = Math.max(0, Math.min(E.spec.mins * 60000, at - E.startedAt));
-    const rows = E.items.map((q) => ({ q, picked: E.answers[q.id] ?? null }));
-    rows.forEach(({ q, picked }) => { if (picked != null) { const ok = picked === q.answer; eng.record(q, ok, { picked, ms: 0 }); repo.recordAttempt({ qid: q.id, topic: q.topic, choice: picked, correct: ok, ms: 0, mode: 'exam' }); } });
+    const rows = E.items.map((q) => ({ q, picked: E.answers[q.id] ?? null, t: Math.min(E.qt[q.id] || 0, used || Infinity) }));
+    E.qt = {};
+    rows.forEach(({ q, picked, t }) => { if (picked != null) { const ok = picked === q.answer; eng.record(q, ok, { picked, ms: t }); repo.recordAttempt({ qid: q.id, topic: q.topic, choice: picked, correct: ok, ms: t, mode: 'exam' }); } });
     const right = rows.filter((r) => r.picked === r.q.answer).length;
     E.secs.push({ n: E.sec + 1, part: partName(E.items), right, total: rows.length, blank: rows.filter((r) => r.picked == null).length, used, rows });
     E.items.forEach((q) => E.seen.add(q.id));
@@ -214,24 +225,65 @@ export function examView() {
   }
 
   /* ---------- النتيجة ---------- */
+  const mmss = (ms) => { const t = Math.round(ms / 1000); return AR(Math.floor(t / 60) + ':' + two(t % 60)); };
+  /** تقرير المحاكاة: الزمن لكل سؤال مقابل المستهدف، أبطأ ٥ أسئلة، الدقة لكل قسم، أين ضاع الوقت، والمقارنة بالمحاكاة السابقة. */
+  function buildReport(spec, secs, prevEntry) {
+    const target = (spec.mins * 60000) / spec.per;                    // الزمن المستهدف للسؤال (ملّي ثانية)
+    const rows = secs.flatMap((s) => s.rows.map((r, i) => ({ ...r, sec: s.n, no: i + 1 })));
+    const seen = rows.filter((r) => r.t >= 1000), tot = seen.reduce((a, r) => a + r.t, 0);
+    const avg = seen.length ? tot / seen.length : 0;
+    const slow = [...seen].sort((a, b) => b.t - a.t).slice(0, 5);
+    const bySk = {};
+    seen.forEach((r) => { const ex = Math.max(0, r.t - target); if (!ex) return; const o = (bySk[eng.skillOf(r.q)] ||= { ex: 0, n: 0, wrong: 0 }); o.ex += ex; o.n++; if (r.picked !== r.q.answer) o.wrong++; });
+    const worst = Object.entries(bySk).sort((a, b) => b[1].ex - a[1].ex)[0];
+    const wrongT = seen.filter((r) => r.picked !== r.q.answer).reduce((a, r) => a + r.t, 0);
+    const blank = secs.reduce((a, s) => a + s.blank, 0), ranOut = secs.some((s) => s.blank > 0 && s.used >= spec.mins * 60000 * 0.97);
+    const lost = [];
+    if (!seen.length) lost.push('لم يُسجَّل زمن كافٍ للأسئلة لتحليله.');
+    else if (!worst) lost.push('وقتك منضبط: لم يتجاوز أي سؤال الزمن المستهدف بوضوح.');
+    else lost.push(`ضاع أكثر وقتك في «${eng.skillInfo(worst[0]).name}»: ${worst[1].n === 1 ? 'سؤال تجاوز' : AR(worst[1].n) + ' أسئلة تجاوزت'} الزمن المستهدف بنحو ${AR(Math.max(1, Math.round(worst[1].ex / 60000)))} دقيقة زائدة${worst[1].wrong ? `، وأخطأتَ في ${AR(worst[1].wrong)} منها` : ''}.`);
+    if (tot && wrongT / tot >= 0.5 && avg >= target * 0.5) lost.push(`ذهب ${AR(Math.round((wrongT / tot) * 100))}٪ من وقتك على أسئلة أخطأتَ فيها؛ إذا تجاوز السؤال ضعف الزمن المستهدف فخمّن وانتقل.`);
+    if (ranOut && blank) lost.push(`بقي ${AR(blank)} ${blank === 1 ? 'سؤال' : 'أسئلة'} بلا إجابة لأن الوقت انتهى.`);
+    const R = secs.reduce((a, x) => a + x.right, 0), T = secs.reduce((a, x) => a + x.total, 0), pct = T ? Math.round((R / T) * 100) : 0;
+    let cmp = null;
+    if (prevEntry && prevEntry.total) {
+      const pp = prevEntry.pct != null ? prevEntry.pct : Math.round((prevEntry.right / prevEntry.total) * 100);
+      cmp = { dPct: pct - pp, dSec: prevEntry.avgSec != null && avg ? Math.round(avg / 1000 - prevEntry.avgSec) : null, day: prevEntry.day };
+    }
+    return { target, avg, slow, lost, pct, cmp, avgSec: Math.round(avg / 1000), seenN: seen.length };
+  }
   function done() {
     stop(); store.set(null);
     const R = E.secs.reduce((a, x) => a + x.right, 0), T = E.secs.reduce((a, x) => a + x.total, 0), pct = T ? Math.round((R / T) * 100) : 0;
     const usedAll = E.secs.reduce((a, x) => a + x.used, 0);
-    eng.logExam({ day: eng.today(), mode: E.mode, right: R, total: T });
+    const prevEntry = eng.examInfo().log.filter((l) => l.mode === E.mode).slice(-1)[0] || null;
+    const rep = buildReport(E.spec, E.secs, prevEntry);
+    eng.logExam({ day: eng.today(), mode: E.mode, right: R, total: T, pct, avgSec: rep.avgSec, targetSec: Math.round(rep.target / 1000) });
     const bySkill = {};
     E.secs.forEach((s) => s.rows.forEach(({ q, picked }) => { const id = eng.skillOf(q), o = (bySkill[id] ||= { n: 0, r: 0 }); o.n++; if (picked === q.answer) o.r++; }));
     const wrong = E.secs.flatMap((s) => s.rows.filter((r) => r.picked !== r.q.answer));
+    const verdict = (r) => (r.picked == null ? 'بلا إجابة' : r.picked === r.q.answer ? 'صحيحة' : 'خطأ');
+    const dueN = eng.dueCount(getPart());
+    const cmpLine = !rep.cmp ? 'هذه أول محاكاة لك من هذا النوع، وستُقارَن بها محاكاتك القادمة.'
+      : `مقارنةً بآخر ${E.spec.name}: النسبة ${rep.cmp.dPct === 0 ? 'كما هي' : (rep.cmp.dPct > 0 ? 'ارتفعت ' : 'انخفضت ') + AR(Math.abs(rep.cmp.dPct)) + '٪'}${rep.cmp.dSec != null ? '، والزمن لكل سؤال ' + (rep.cmp.dSec === 0 ? 'كما هو' : (rep.cmp.dSec < 0 ? 'نقص ' : 'زاد ') + AR(Math.abs(rep.cmp.dSec)) + ' ثانية') : ''}.`;
+    const tgt = Math.round(rep.target / 1000), avgS = Math.round(rep.avg / 1000);
     root.replaceChildren(
       h('div', { class: 'card stack' }, h('h1', null, `${AR(R)} من ${AR(T)}`), h('p', { class: 'muted' }, `${E.spec.name} — النسبة ${AR(pct)}٪ — الزمن المستغرق ${AR(Math.round(usedAll / 60000))} دقيقة`),
-        ...E.secs.map((s) => h('div', { class: 'row between small' }, h('span', null, `القسم ${AR(s.n)} (${s.part})`), h('span', null, `${AR(s.right)} / ${AR(s.total)} — بلا إجابة ${AR(s.blank)} — ${AR(Math.round(s.used / 60000))} د`)))),
+        ...E.secs.map((s) => h('div', { class: 'row between small' }, h('span', null, `القسم ${AR(s.n)} (${s.part})`), h('span', null, `${AR(s.right)} من ${AR(s.total)} (${AR(s.total ? Math.round((s.right / s.total) * 100) : 0)}٪) — بلا إجابة ${AR(s.blank)} — ${AR(Math.round(s.used / 60000))} د`)))),
+      h('section', { class: 'card stack' }, h('h3', { style: 'margin:0' }, 'تقرير الوقت'),
+        rep.seenN ? h('div', { class: 'row between' }, h('span', null, 'متوسط زمنك للسؤال'), h('b', { style: `color:${avgS > tgt * 1.15 ? '#C0392B' : 'var(--teal,#0F6B78)'}` }, `${AR(avgS)} ث`), h('small', { class: 'muted' }, `المستهدف ${AR(tgt)} ث`)) : null,
+        ...rep.lost.map((t) => h('p', { style: 'margin:0' }, t)),
+        h('p', { class: 'muted small', style: 'margin:0' }, cmpLine)),
+      rep.slow.length ? h('section', { class: 'card stack' }, h('h3', { style: 'margin:0' }, 'أبطأ ٥ أسئلة'),
+        ...rep.slow.map((r) => h('div', { class: 'row between small' }, h('span', null, `س${AR(r.no)} في القسم ${AR(r.sec)} — ${eng.skillInfo(eng.skillOf(r.q)).name}`),
+          h('span', null, h('b', null, mmss(r.t)), ` — ${verdict(r)}`)))) : null,
       h('section', { class: 'card stack' }, h('h3', null, 'حسب المهارة'),
-        ...Object.entries(bySkill).sort((a, b) => a[1].r / a[1].n - b[1].r / b[1].n).map(([id, v]) => h('div', { class: 'row between small' }, h('span', null, eng.skillInfo(id).name), h('b', null, `${AR(v.r)} / ${AR(v.n)}`)))),
+        ...Object.entries(bySkill).sort((a, b) => a[1].r / a[1].n - b[1].r / b[1].n).map(([id, v]) => h('div', { class: 'row between small' }, h('span', null, eng.skillInfo(id).name), h('b', null, `${AR(v.r)} من ${AR(v.n)}`)))),
       h('section', { class: 'stack' }, h('h3', null, `راجع أخطاءك (${AR(wrong.length)})`),
         ...wrong.map(({ q, picked }) => { const o = optionsOf(q); return h('details', { class: 'card' }, h('summary', { html: rich(q.stem || 'قارن') }),
           h('p', { class: 'small' }, picked == null ? 'لم تجب. ' : ['اخترتَ ', h('b', { html: rich(o[picked]) }), '. '], 'الصحيح: ', h('b', { html: rich(o[q.answer]) })),
           q.traps?.[picked] ? h('div', { class: 'pending-note', html: rich(q.traps[picked]) }) : null, q.solution?.length ? stepsList(q.solution) : null); })),
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onClick: start }, 'نموذج آخر'), h('a', { class: 'btn', href: '#/mistakes' }, 'دفتر أخطائي'), h('a', { class: 'btn ghost', href: '#/map' }, 'خريطة مهاراتي')));
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onClick: start }, 'نموذج آخر'), dueN ? h('a', { class: 'btn', href: `#/practice?mode=daily&kind=due&part=${getPart()}` }, 'راجع أخطاءك المستحقة') : null, h('a', { class: 'btn', href: '#/mistakes' }, 'دفتر أخطائي'), h('a', { class: 'btn ghost', href: '#/map' }, 'خريطة مهاراتي')));
     E = null;
   }
   return root;

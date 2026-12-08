@@ -99,6 +99,177 @@
     "poster": "media/ustaz/q26.jpg?v=5",
     "duration": 24,
     "ts": 1762600000026
+   },
+   {
+    "id": "sh_q33",
+    "type": "video",
+    "title": "حل السؤال ٣٠٠ — مساحة الشكل (مثلث متطابق الأضلاع)",
+    "src": "media/ustaz/q33.mp4?v=7",
+    "poster": "media/ustaz/q33.jpg?v=7",
+    "duration": 80,
+    "ts": 1762600000033
+   },
+   {
+    "id": "sh_q35",
+    "type": "video",
+    "title": "حل السؤال ٣٠٩ — حجم الأسطوانة",
+    "src": "media/ustaz/q35.mp4?v=7",
+    "poster": "media/ustaz/q35.jpg?v=7",
+    "duration": 72,
+    "ts": 1762600000035
+   },
+   {
+    "id": "sh_q42",
+    "type": "video",
+    "title": "حل السؤال ٣٨٢ — المقارنة بين زاوية وقيمة (مثلث)",
+    "src": "media/ustaz/q42.mp4?v=8",
+    "poster": "media/ustaz/q42.jpg?v=8",
+    "duration": 32,
+    "ts": 1762600000042
+   },
+   {
+    "id": "sh_q44",
+    "type": "video",
+    "title": "حل السؤال ٣٧٨ — تكلفة تغطية أرض مستطيلة",
+    "src": "media/ustaz/q44.mp4?v=8",
+    "poster": "media/ustaz/q44.jpg?v=8",
+    "duration": 78,
+    "ts": 1762600000044
+   },
+   {
+    "id": "sh_q45",
+    "type": "video",
+    "title": "حل السؤال ٣٦٥ — مساحة الدائرة في الشكل",
+    "src": "media/ustaz/q45.mp4?v=8",
+    "poster": "media/ustaz/q45.jpg?v=8",
+    "duration": 63,
+    "ts": 1762600000045
+   },
+   {
+    "id": "sh_q48",
+    "type": "video",
+    "title": "حل السؤال ٣٥٩ — عدد المثلثات في المستطيل",
+    "src": "media/ustaz/q48.mp4?v=8",
+    "poster": "media/ustaz/q48.jpg?v=8",
+    "duration": 46,
+    "ts": 1762600000048
+   },
+   {
+    "id": "sh_q50",
+    "type": "video",
+    "title": "حل السؤال ٣٤٧ — محيط ربع الدائرة",
+    "src": "media/ustaz/q50.mp4?v=8",
+    "poster": "media/ustaz/q50.jpg?v=8",
+    "duration": 52,
+    "ts": 1762600000050
+   },
+   {
+    "id": "sh_q53",
+    "type": "video",
+    "title": "حل السؤال ٣٣٤ — قياس زاوية في الدائرة",
+    "src": "media/ustaz/q53.mp4?v=8",
+    "poster": "media/ustaz/q53.jpg?v=8",
+    "duration": 49,
+    "ts": 1762600000053
+   },
+   {
+    "id": "sh_q54",
+    "type": "video",
+    "title": "حل السؤال ٣٣٠ — مساحة المثلث",
+    "src": "media/ustaz/q54.mp4?v=8",
+    "poster": "media/ustaz/q54.jpg?v=8",
+    "duration": 66,
+    "ts": 1762600000054
+   },
+   {
+    "id": "sh_q55",
+    "type": "video",
+    "title": "حل السؤال ٣٢٦ — مساحة الجزء المظلل (دائرة ومثلث)",
+    "src": "media/ustaz/q55.mp4?v=8",
+    "poster": "media/ustaz/q55.jpg?v=8",
+    "duration": 50,
+    "ts": 1762600000055
+   },
+   {
+    "id": "sh_q57",
+    "type": "video",
+    "title": "حل السؤال ٣٢٣ — طول ضلع في الدائرة",
+    "src": "media/ustaz/q57.mp4?v=8",
+    "poster": "media/ustaz/q57.jpg?v=8",
+    "duration": 46,
+    "ts": 1762600000057
+   },
+   {
+    "id": "sh_q58",
+    "type": "video",
+    "title": "حل السؤال ٣٢٠ — قيمة زاوية في الشكل",
+    "src": "media/ustaz/q58.mp4?v=8",
+    "poster": "media/ustaz/q58.jpg?v=8",
+    "duration": 52,
+    "ts": 1762600000058
+   },
+   {
+    "id": "sh_q59",
+    "type": "video",
+    "title": "حل السؤال ٣١٩ — أطوال أضلاع المثلث",
+    "src": "media/ustaz/q59.mp4?v=8",
+    "poster": "media/ustaz/q59.jpg?v=8",
+    "duration": 56,
+    "ts": 1762600000059
+   },
+   {
+    "id": "sh_q71",
+    "type": "video",
+    "title": "حل السؤال ٣١ — طول الخط الأحمر (مربع ومثلث)",
+    "src": "media/ustaz/q71.mp4?v=8",
+    "poster": "media/ustaz/q71.jpg?v=8",
+    "duration": 108,
+    "ts": 1762600000071
+   },
+   {
+    "id": "sh_q65",
+    "type": "video",
+    "title": "حل السؤال ٣٨٤ — الزوايا المتقابلة بالرأس",
+    "src": "media/ustaz/q65.mp4?v=8",
+    "poster": "media/ustaz/q65.jpg?v=8",
+    "duration": 34,
+    "ts": 1762600000065
+   },
+   {
+    "id": "sh_q76",
+    "type": "video",
+    "title": "حل السؤال ١٩٨ — المقارنة بين مساحة مربع ومثلث",
+    "src": "media/ustaz/q76.mp4?v=9",
+    "poster": "media/ustaz/q76.jpg?v=9",
+    "duration": 45,
+    "ts": 1762600000076
+   },
+   {
+    "id": "sh_q78",
+    "type": "video",
+    "title": "حل السؤال ٢٢٤ — نوع المثلث بالزوايا",
+    "src": "media/ustaz/q78.mp4?v=9",
+    "poster": "media/ustaz/q78.jpg?v=9",
+    "duration": 53,
+    "ts": 1762600000078
+   },
+   {
+    "id": "sh_q79",
+    "type": "video",
+    "title": "حل السؤال ١٧٥ — المقارنة بين حجم الأسطوانة وكمية العصير",
+    "src": "media/ustaz/q79.mp4?v=9",
+    "poster": "media/ustaz/q79.jpg?v=9",
+    "duration": 65,
+    "ts": 1762600000079
+   },
+   {
+    "id": "sh_q81",
+    "type": "video",
+    "title": "حل السؤال ١٩٤ — زاوية المثلث بين ثلاثة مربعات",
+    "src": "media/ustaz/q81.mp4?v=9",
+    "poster": "media/ustaz/q81.jpg?v=9",
+    "duration": 72,
+    "ts": 1762600000081
    }
   ],
   "u_algebra:corner": [
@@ -182,6 +353,114 @@
     "poster": "media/ustaz/q30.jpg?v=6",
     "duration": 58,
     "ts": 1762600000030
+   },
+   {
+    "id": "sh_q34",
+    "type": "video",
+    "title": "حل السؤال ٣٠٦ — الجذور والأسس",
+    "src": "media/ustaz/q34.mp4?v=7",
+    "poster": "media/ustaz/q34.jpg?v=7",
+    "duration": 34,
+    "ts": 1762600000034
+   },
+   {
+    "id": "sh_q36",
+    "type": "video",
+    "title": "حل السؤال ٣١٠ — قيمة عدد بأس كسري",
+    "src": "media/ustaz/q36.mp4?v=7",
+    "poster": "media/ustaz/q36.jpg?v=7",
+    "duration": 44,
+    "ts": 1762600000036
+   },
+   {
+    "id": "sh_q49",
+    "type": "video",
+    "title": "حل السؤال ٣٥٢ — عدد بباقي القسمة",
+    "src": "media/ustaz/q49.mp4?v=8",
+    "poster": "media/ustaz/q49.jpg?v=8",
+    "duration": 40,
+    "ts": 1762600000049
+   },
+   {
+    "id": "sh_q51",
+    "type": "video",
+    "title": "حل السؤال ٣٤٠ — معادلة الجذور",
+    "src": "media/ustaz/q51.mp4?v=8",
+    "poster": "media/ustaz/q51.jpg?v=8",
+    "duration": 50,
+    "ts": 1762600000051
+   },
+   {
+    "id": "sh_q52",
+    "type": "video",
+    "title": "حل السؤال ٣٣٦ — مسألة الأطفال والكبار (معادلتان)",
+    "src": "media/ustaz/q52.mp4?v=8",
+    "poster": "media/ustaz/q52.jpg?v=8",
+    "duration": 84,
+    "ts": 1762600000052
+   },
+   {
+    "id": "sh_q56",
+    "type": "video",
+    "title": "حل السؤال ٣٢٥ — معادلة الجذور",
+    "src": "media/ustaz/q56.mp4?v=8",
+    "poster": "media/ustaz/q56.jpg?v=8",
+    "duration": 43,
+    "ts": 1762600000056
+   },
+   {
+    "id": "sh_q60",
+    "type": "video",
+    "title": "حل السؤال ٣١٨ — ناتج ضرب عددين وخانة العشرات",
+    "src": "media/ustaz/q60.mp4?v=8",
+    "poster": "media/ustaz/q60.jpg?v=8",
+    "duration": 39,
+    "ts": 1762600000060
+   },
+   {
+    "id": "sh_q63",
+    "type": "video",
+    "title": "حل السؤال ٣١٤ — عددان أوليان متتاليان",
+    "src": "media/ustaz/q63.mp4?v=8",
+    "poster": "media/ustaz/q63.jpg?v=8",
+    "duration": 47,
+    "ts": 1762600000063
+   },
+   {
+    "id": "sh_q64",
+    "type": "video",
+    "title": "حل السؤال ٣١٣ — معادلة الجذور بالأعداد العشرية",
+    "src": "media/ustaz/q64.mp4?v=8",
+    "poster": "media/ustaz/q64.jpg?v=8",
+    "duration": 57,
+    "ts": 1762600000064
+   },
+   {
+    "id": "sh_q68",
+    "type": "video",
+    "title": "حل السؤال ٨٣ — معادلة أسّية",
+    "src": "media/ustaz/q68.mp4?v=8",
+    "poster": "media/ustaz/q68.jpg?v=8",
+    "duration": 85,
+    "ts": 1762600000068
+   },
+   {
+    "id": "sh_q73",
+    "type": "video",
+    "title": "حل السؤال ١٨٩ — قيمة عبارة بالأسس والكسور",
+    "src": "media/ustaz/q73.mp4?v=9",
+    "poster": "media/ustaz/q73.jpg?v=9",
+    "duration": 42,
+    "ts": 1762600000073
+   },
+   {
+    "id": "sh_q74",
+    "type": "video",
+    "title": "حل السؤال ١٩٥ — معادلة الجذر والقسمة",
+    "src": "media/ustaz/q74.mp4?v=9",
+    "poster": "media/ustaz/q74.jpg?v=9",
+    "duration": 37,
+    "ts": 1762600000074
    }
   ],
   "u_percent:corner": [
@@ -220,6 +499,33 @@
     "poster": "media/ustaz/q20.jpg?v=5",
     "duration": 62,
     "ts": 1762600000020
+   },
+   {
+    "id": "sh_q47",
+    "type": "video",
+    "title": "حل السؤال ٣٦٢ — نسبة الزيادة في مساحة المربع",
+    "src": "media/ustaz/q47.mp4?v=8",
+    "poster": "media/ustaz/q47.jpg?v=8",
+    "duration": 81,
+    "ts": 1762600000047
+   },
+   {
+    "id": "sh_q67",
+    "type": "video",
+    "title": "حل السؤال ٨٤ — عدد الأسئلة التي لم يجب عنها (نسبة مئوية)",
+    "src": "media/ustaz/q67.mp4?v=8",
+    "poster": "media/ustaz/q67.jpg?v=8",
+    "duration": 64,
+    "ts": 1762600000067
+   },
+   {
+    "id": "sh_q77",
+    "type": "video",
+    "title": "حل السؤال ١٩٢ — الدرجة من ٦٠ بدل ٥٠",
+    "src": "media/ustaz/q77.mp4?v=9",
+    "poster": "media/ustaz/q77.jpg?v=9",
+    "duration": 40,
+    "ts": 1762600000077
    }
   ],
   "u_proportion:corner": [
@@ -269,6 +575,24 @@
     "poster": "media/ustaz/q32.jpg?v=6",
     "duration": 56,
     "ts": 1762600000032
+   },
+   {
+    "id": "sh_q43",
+    "type": "video",
+    "title": "حل السؤال ٣٨١ — مسألة الصرف بالكسور",
+    "src": "media/ustaz/q43.mp4?v=8",
+    "poster": "media/ustaz/q43.jpg?v=8",
+    "duration": 53,
+    "ts": 1762600000043
+   },
+   {
+    "id": "sh_q70",
+    "type": "video",
+    "title": "حل السؤال ٨٥ — العدد الذي ثلثه كسر",
+    "src": "media/ustaz/q70.mp4?v=8",
+    "poster": "media/ustaz/q70.jpg?v=8",
+    "duration": 25,
+    "ts": 1762600000070
    }
   ],
   "u_comparisons:corner": [
@@ -289,6 +613,24 @@
     "poster": "media/ustaz/q31.jpg?v=6",
     "duration": 68,
     "ts": 1762600000031
+   },
+   {
+    "id": "sh_q61",
+    "type": "video",
+    "title": "حل السؤال ٣١٧ — المقارنة بين قيمتين (جذور)",
+    "src": "media/ustaz/q61.mp4?v=8",
+    "poster": "media/ustaz/q61.jpg?v=8",
+    "duration": 44,
+    "ts": 1762600000061
+   },
+   {
+    "id": "sh_q62",
+    "type": "video",
+    "title": "حل السؤال ٣١٥ — المقارنة بين قيمتين (معادلة)",
+    "src": "media/ustaz/q62.mp4?v=8",
+    "poster": "media/ustaz/q62.jpg?v=8",
+    "duration": 73,
+    "ts": 1762600000062
    }
   ],
   "u_probability:corner": [
@@ -300,6 +642,111 @@
     "poster": "media/ustaz/q28.jpg?v=6",
     "duration": 36,
     "ts": 1762600000028
+   }
+  ],
+  "u_averages:corner": [
+   {
+    "id": "sh_q41",
+    "type": "video",
+    "title": "حل السؤال ٣٨٣ — سرعة القطار (المسافة والزمن)",
+    "src": "media/ustaz/q41.mp4?v=8",
+    "poster": "media/ustaz/q41.jpg?v=8",
+    "duration": 67,
+    "ts": 1762600000041
+   },
+   {
+    "id": "sh_q72",
+    "type": "video",
+    "title": "حل السؤال ١٦٦ — متوسط عدة قيم لإيجاد س",
+    "src": "media/ustaz/q72.mp4?v=9",
+    "poster": "media/ustaz/q72.jpg?v=9",
+    "duration": 46,
+    "ts": 1762600000072
+   }
+  ],
+  "u_data_read:corner": [
+   {
+    "id": "sh_q46",
+    "type": "video",
+    "title": "حل السؤال ٣٦٤ — نسبة قطاع في الرسم الدائري",
+    "src": "media/ustaz/q46.mp4?v=8",
+    "poster": "media/ustaz/q46.jpg?v=8",
+    "duration": 77,
+    "ts": 1762600000046
+   },
+   {
+    "id": "sh_q69",
+    "type": "video",
+    "title": "حل السؤال ١١٢ — جنسيات الموظفين في الرسم الدائري",
+    "src": "media/ustaz/q69.mp4?v=8",
+    "poster": "media/ustaz/q69.jpg?v=8",
+    "duration": 63,
+    "ts": 1762600000069
+   },
+   {
+    "id": "sh_q75",
+    "type": "video",
+    "title": "حل السؤال ١٧٦ — عدد السكان من الكثافة (الجدول)",
+    "src": "media/ustaz/q75.mp4?v=9",
+    "poster": "media/ustaz/q75.jpg?v=9",
+    "duration": 41,
+    "ts": 1762600000075
+   },
+   {
+    "id": "sh_q80",
+    "type": "video",
+    "title": "حل السؤال ٢٢٨ — متوسط آخر ٣ سنوات (الأعمدة)",
+    "src": "media/ustaz/q80.mp4?v=9",
+    "poster": "media/ustaz/q80.jpg?v=9",
+    "duration": 26,
+    "ts": 1762600000080
+   }
+  ],
+  "v_analogy:corner": [
+   {
+    "id": "sh_va1",
+    "type": "video",
+    "title": "التناظر اللفظي — المكان وما يمارس فيه",
+    "src": "media/ustaz/va1.mp4?v=1",
+    "poster": "media/ustaz/va1.jpg?v=1",
+    "duration": 139,
+    "ts": 1762700000001
+   },
+   {
+    "id": "sh_va2",
+    "type": "video",
+    "title": "التناظر اللفظي — الكائن وبيئته",
+    "src": "media/ustaz/va2.mp4?v=1",
+    "poster": "media/ustaz/va2.jpg?v=1",
+    "duration": 69,
+    "ts": 1762700000002
+   },
+   {
+    "id": "sh_va3",
+    "type": "video",
+    "title": "التناظر اللفظي — السبب والنتيجة",
+    "src": "media/ustaz/va3.mp4?v=1",
+    "poster": "media/ustaz/va3.jpg?v=1",
+    "duration": 74,
+    "ts": 1762700000003
+   },
+   {
+    "id": "sh_va4",
+    "type": "video",
+    "title": "التناظر اللفظي — التضاد",
+    "src": "media/ustaz/va4.mp4?v=1",
+    "poster": "media/ustaz/va4.jpg?v=1",
+    "duration": 123,
+    "ts": 1762700000004
+   },
+   {
+    "id": "sh_va5",
+    "type": "video",
+    "title": "التناظر اللفظي — ما سيكون",
+    "src": "media/ustaz/va5.mp4?v=1",
+    "poster": "media/ustaz/va5.jpg?v=1",
+    "duration": 85,
+    "ts": 1762700000005
    }
   ]
  }

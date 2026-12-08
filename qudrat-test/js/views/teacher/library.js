@@ -1,5 +1,6 @@
 import { h, toast } from '../../core/dom.js';
 import { go } from '../../core/router.js';
+import { staffScope } from '../../core/staff-scope.js';
 import { LIB_FILES } from '../../data/library.js';
 
 /** مكتبة ملفات الفريق: كل ملف بهويتنا، مصنّف بأكثر من تصنيف. التحميل من صفحة محمية بكلمة سر. */
@@ -18,6 +19,7 @@ const GROUPS = {
   ],
   v: [
     ['read', 'قطع القراءة', '', ['V02', 'V31']],
+    ['ahmed', 'مذكرة الأستاذ أحمد', 'شرح وتمارين وامتحان شامل', ['V40']],
     ['vday', 'اللفظي الورقي', 'اللفظي الخميس الورقي والخميس مساءً', ['V01', 'V30']],
   ],
 };
@@ -34,7 +36,7 @@ async function fetchPdf(id) {
 const safeName = (f) => `أفق قدرات ${f.tags.includes('v') ? 'لفظي' : 'كمي'} - ${f.t.replace(/[\\/:*?"<>|]/g, '').replace(/\s*—\s*/g, ' - ')}.pdf`;
 
 export function libraryView() {
-  let tab = 'q', qtext = '';
+  let tab = staffScope() === 'verbal' ? 'v' : 'q', qtext = '';
   const body = h('div', { class: 'stack' }), tabs = h('div', { class: 'part-switch', role: 'tablist' });
   const byId = Object.fromEntries(LIB_FILES.map((f) => [f.id, f]));
   const busy = (btn, on) => { btn.disabled = on; btn.dataset.t ||= btn.textContent; btn.textContent = on ? 'جارٍ…' : btn.dataset.t; };
@@ -52,7 +54,7 @@ export function libraryView() {
     h('button', { class: 'btn primary sm', style: 'flex:none;width:auto', onClick: act(f, 'live') }, 'حصة'),
     h('button', { class: 'btn ghost sm', style: 'flex:none;width:auto', onClick: act(f, 'dl') }, 'تحميل'));
   const draw = () => {
-    tabs.replaceChildren(...[['q', 'كمي'], ['v', 'لفظي']].map(([k, t]) => h('button', { role: 'tab', class: k === tab ? 'on' : '', 'aria-selected': String(k === tab), onClick: () => { tab = k; draw(); } }, t)));
+    tabs.replaceChildren(...[['q', 'كمي'], ['v', 'لفظي']].filter(([k]) => staffScope() === 'all' || (staffScope() === 'verbal') === (k === 'v')).map(([k, t]) => h('button', { role: 'tab', class: k === tab ? 'on' : '', 'aria-selected': String(k === tab), onClick: () => { tab = k; draw(); } }, t)));
     const secs = [];
     for (const [, title, sub, ids] of GROUPS[tab]) {
       const files = ids.map((i) => byId[i]).filter((f) => f && (!qtext || (f.id + ' ' + f.t + ' ' + f.d).includes(qtext)));

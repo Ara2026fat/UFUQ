@@ -3,9 +3,15 @@
  * localStorage: qd1:ustaz (items meta) / qd1:unitprog (progress); IndexedDB 'ufuq-ustaz' (media blobs).
  * Every storage access is guarded; an in-memory fallback keeps the session working.
  */
+import { api } from '../core/auth.js';
+import { API_BASE } from '../core/config.js';
+import { isStaff } from '../core/staff.js';
+import { staffLogin } from '../core/staff-scope.js';
 export const STAGES = ['idea', 'rule', 'example', 'corner'];
-const K_ITEMS = 'qd1:ustaz', K_PROG = 'qd1:unitprog';
+const K_ITEMS = 'qd1:ustaz', K_PROG = 'qd1:unitprog', K_HID = 'qd1:ustaz-hidden', K_OVR = 'qd1:ustaz-ovr';
 const BY = 'ustaz';
+const K_SRV = 'qd1:srv-hidden';
+let srvHidden = null; // معرّفات أخفاها الأستاذ من الخادم، تسري على كل الطلاب
 
 const mem = { items: {}, prog: {}, blobs: new Map() };
 let unitsCache = null, shipped = null;
@@ -67,6 +73,12 @@ export async function getUnits() {
   return unitsCache;
 }
 
+/** مسار الوحدات: اللفظي لحساب اللفظي أو الطالب في قسم اللفظي، وإلا الكمي. */
+export function trackOf(data, verbal) {
+  const tr = (data && data.tracks) || [];
+  return tr.find((t) => (t.id === 'verbal') === !!verbal) || tr[0] || null;
+}
+
 export async function loadShipped() {
   if (shipped) return shipped;
   shipped = { items: {} };
@@ -74,12 +86,91 @@ export async function loadShipped() {
     const r = await fetch('data/learn/ustaz-media.json');
     if (r.ok) { const j = await r.json(); if (j && j.items && typeof j.items === 'object') shipped = j; }
   } catch { /* manifest absent: empty */ }
+  await loadServerHidden();
+  await loadUploaded();
   return shipped;
 }
 
+/** فيديوهات رفعها الأستاذ من جواله (مخزّنة في الخادم) تُضاف إلى المنشورة. */
+async function loadUploaded() {
+  try {
+    const t = new Promise((res) => setTimeout(() => res(null), 3500));
+    const r = await Promise.race([api('/api/up/list'), t]);
+    if (!r || r.status !== 200 || !Array.isArray(r.data.items)) return;
+    for (const i of r.data.items) {
+      const k = `${i.unit}:${i.stage}`; const arr = (shipped.items[k] ||= []);
+      if (arr.some((x) => x.id === i.id)) continue;
+      arr.push({ id: i.id, type: 'video', title: i.title, src: API_BASE + i.src, poster: i.poster ? API_BASE + i.poster : null, duration: i.dur || 0, ts: i.ts || Date.now(), uploaded: true });
+    }
+  } catch { /* بلا اتصال: لا جديد */ }
+}
+
+const srvCache = () => { const v = lsGet(K_SRV, []); return Array.isArray(v) ? v : []; };
+async function loadServerHidden() {
+  srvHidden = new Set(srvCache());
+  try {
+    const t = new Promise((res) => setTimeout(() => res(null), 3500));
+    const r = await Promise.race([api('/api/media/hidden'), t]);
+    if (r && r.status === 200 && Array.isArray(r.data.ids)) { srvHidden = new Set(r.data.ids); lsSet(K_SRV, r.data.ids); }
+  } catch { /* بلا اتصال: نستعمل آخر قائمة محفوظة */ }
+}
+
+/** يخفي (أو يُظهر) فيديو منشوراً عند كل الطلاب عبر الخادم. يلزم رقم الأستاذ أو المشرف السري. */
+export async function staffToken(force) {
+  const get = (k) => { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch { return ''; } };
+  if (!force) { const t = get('qk_adm') || get('qk_stok'); if (t) return t; }
+  const pin = typeof prompt === 'function' ? prompt('لإخفاء الفيديو عند كل الطلاب، أدخل الرقم السري للأستاذ (٦ أرقام):') : null;
+  if (!pin) return '';
+  for (const login of (staffLogin() ? [staffLogin()] : ['ustaz', 'admin'])) {
+    const r = await api('/api/login', { method: 'POST', body: { login, pin: pin.trim() } });
+    if (r.status === 200 && r.data.token) { try { sessionStorage.setItem('qk_stok', r.data.token); } catch { /* */ } return r.data.token; }
+  }
+  return '';
+}
+export async function hideForAll(id, title, hidden = true) {
+  if (!isStaff()) return false;
+  for (let tries = 0; tries < 2; tries++) {
+    const token = await staffToken(tries > 0);
+    if (!token) return false;
+    const r = await api('/api/media/hide', { method: 'POST', token, body: { id, title: title || '', hidden } });
+    if (r.status === 200) {
+      const cur = new Set(srvCache()); hidden ? cur.add(id) : cur.delete(id); lsSet(K_SRV, [...cur]); srvHidden = cur;
+      return true;
+    }
+    if (r.status === 401 || r.status === 403) { try { sessionStorage.removeItem('qk_stok'); localStorage.removeItem('qk_adm'); } catch { /* */ } continue; }
+    return false;
+  }
+  return false;
+}
+
+
+/** كل الفيديوهات المنشورة مع التطبيق (للصفحة الإدارية): الظاهرة ثم المحذوفة في السلة. */
+export function shippedVideos() {
+  const hid = new Set([...hiddenShipped().map((x) => x.id), ...(srvHidden || srvCache())]);
+  const out = [];
+  for (const [k, arr] of Object.entries((shipped && shipped.items) || {})) {
+    const [unit, stage] = k.split(':');
+    for (const i of arr) if (i.type === 'video') out.push({ ...i, unit, stage, trashed: hid.has(i.id) });
+  }
+  return out.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+}
+/** استرجاع فيديو من السلة: يعود لكل الطلاب. */
+export async function restoreShipped(id, title) {
+  const ok = await hideForAll(id, title || '', false);
+  if (ok) lsSet(K_HID, hiddenShipped().filter((x) => x.id !== id));
+  return ok;
+}
+
+/** عناصر منشورة مع التطبيق أخفاها الأستاذ على جهازه (تُحذف نهائياً من القائمة في النسخة القادمة). */
+const ovr = () => { const v = lsGet(K_OVR, {}); return v && typeof v === 'object' ? v : {}; };
+const setOvr = (id, patch) => lsSet(K_OVR, { ...ovr(), [id]: { ...(ovr()[id] || {}), ...patch } });
+export const hiddenShipped = () => { const v = lsGet(K_HID, []); return Array.isArray(v) ? v : []; };
+export function restoreHidden() { lsSet(K_HID, []); }
+
 export function listItems(unitId, stage) {
   const k = key(unitId, stage);
-  const sh = ((shipped && shipped.items && shipped.items[k]) || []).map((i) => ({ ...i, by: BY, shipped: true }));
+  const hid = new Set([...hiddenShipped().map((x) => x.id), ...(srvHidden || srvCache())]);
+  const sh = ((shipped && shipped.items && shipped.items[k]) || []).filter((i) => !hid.has(i.id)).map((i) => ({ ...i, ...(ovr()[i.id] || {}), by: BY, shipped: true }));
   const loc = (readItems()[k] || []).map((i) => ({ ...i, by: BY }));
   return [...sh, ...loc].sort((a, b) => (a.ts || 0) - (b.ts || 0));
 }
@@ -97,6 +188,11 @@ export async function addItem(unitId, stage, item, blob) {
 }
 
 export async function removeItem(unitId, stage, id) {
+  const sh = ((shipped && shipped.items && shipped.items[key(unitId, stage)]) || []).find((i) => i.id === id);
+  if (sh) {
+    lsSet(K_HID, [...hiddenShipped().filter((x) => x.id !== id), { id, unit: unitId, stage, title: sh.title || '' }]);
+    return (await hideForAll(id, sh.title || '')) ? 'all' : 'local'; // all = عند كل الطلاب، local = على هذا الجهاز فقط
+  }
   const all = { ...readItems() };
   const k = key(unitId, stage);
   const found = (all[k] || []).find((i) => i.id === id);
@@ -106,20 +202,25 @@ export async function removeItem(unitId, stage, id) {
 }
 
 export async function renameItem(unitId, stage, id, title) {
+  if (((shipped && shipped.items && shipped.items[key(unitId, stage)]) || []).some((i) => i.id === id)) { setOvr(id, { title }); return; }
   const all = { ...readItems() }; const k = key(unitId, stage);
   all[k] = (all[k] || []).map((i) => (i.id === id ? { ...i, title } : i));
   writeItems(all);
 }
 
-/** dir: -1 = up, +1 = down (swaps timestamps with the neighbour among local items). */
+/** dir: -1 = up, +1 = down — يبدّل الترتيب مع الجار (المنشور مع التطبيق يُحفظ محلياً على جهاز الأستاذ). */
 export async function moveItem(unitId, stage, id, dir) {
-  const all = { ...readItems() }; const k = key(unitId, stage);
-  const arr = [...(all[k] || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  const arr = listItems(unitId, stage);
   const i = arr.findIndex((x) => x.id === id), j = i + (dir < 0 ? -1 : 1);
   if (i < 0 || j < 0 || j >= arr.length) return;
-  const t = arr[i].ts; arr[i] = { ...arr[i], ts: arr[j].ts }; arr[j] = { ...arr[j], ts: t };
-  if (arr[i].ts === arr[j].ts) { arr[i].ts += dir; }
-  all[k] = arr; writeItems(all);
+  let ta = arr[i].ts || 0, tb = arr[j].ts || 0;
+  if (ta === tb) tb = ta + dir;
+  const put = (it, ts) => {
+    if (it.shipped) { setOvr(it.id, { ts }); return; }
+    const all = { ...readItems() }; const k = key(unitId, stage);
+    all[k] = (all[k] || []).map((x) => (x.id === it.id ? { ...x, ts } : x)); writeItems(all);
+  };
+  put(arr[i], tb); put(arr[j], ta);
 }
 
 export async function mediaURL(item) {

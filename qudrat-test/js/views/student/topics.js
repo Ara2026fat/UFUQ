@@ -38,10 +38,10 @@ function topicsInner(redraw) {
       h(n ? 'a' : 'span', { class: 'tt', href: n ? `#/practice?topic=${t}` : null }, topicTitle(t)),
       h('span', { class: 'tc' }, n ? `${qn(n)}${stats[t] ? ` · ${stats[t].acc}٪` : ''}` : 'قريباً'),
       h('div', { class: 'tact' },
-        guided ? h('a', { href: `#/learn/${t}-full`, 'aria-label': 'درس موجَّه' }, '🎓') : null,
-        lesson ? h('a', { href: `#/lesson/${t}`, 'aria-label': 'شرح صوتي' }, '🔊') : null,
+        guided ? h('a', { href: `#/learn/${t}-full`, 'aria-label': 'درس موجَّه', html: icon('cap') }) : null,
+        lesson ? h('a', { href: `#/lesson/${t}`, 'aria-label': 'شرح صوتي', html: icon('volume') }) : null,
         gen ? h('a', { href: `#/practice?topic=${t}&gen=1`, 'aria-label': 'أسئلة جديدة' }, '∞') : null));
   }));
 
-  return h('div', { class: 'tpage' }, tabs, h('h3', { class: 'sec-t' }, g.title), tiles);
+  return h('div', { class: 'tpage' }, h('div', { class: 'page-head' }, h('h1', null, vp ? 'مواضيع اللفظي' : 'مواضيع الكمي'), h('p', null, 'اختر القسم ثم الموضوع: تدرّب عليه أو استمع إلى شرحه.')), tabs, h('h3', { class: 'sec-t' }, g.title), tiles);
 }

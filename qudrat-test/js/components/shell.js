@@ -4,6 +4,10 @@ import { NAV, ROLES } from '../core/nav.js';
 import { repo } from '../store/repo.js';
 import { go } from '../core/router.js';
 import { isStaff, lockStaff } from '../core/staff.js';
+import { getPart, PARTS, clearPartChosen } from '../store/part.js';
+import { isScoped, staffLogin, ACCOUNTS } from '../core/staff-scope.js';
+import { staffSwitchButton } from './staff-switch.js';
+import { lockStaffAll } from '../core/staff-pin.js';
 
 const brand = () => h('div', { class: 'brand' }, h('img', { class: 'logo-img', src: 'icons/logo-sm.png?v=4', alt: '', width: 62, height: 46 }),
   h('span', null, 'أفق قدرات كمي ولفظي'));
@@ -33,7 +37,7 @@ export function createShell() {
   const sheetGrid = h('div', { class: 'sheet-grid' });
   const sheet = h('div', { class: 'sheet', onClick: (e) => { if (e.target === sheet) setOpen(false); } }, h('div', { class: 'sheet-panel', role: 'dialog', 'aria-label': 'القائمة' }, sheetGrid));
   const dock = h('button', { class: 'dock', 'aria-label': 'القائمة', 'aria-expanded': 'false', onClick: () => setOpen(!sheet.classList.contains('open')) }, dockIc);
-  function setOpen(v) { sheet.classList.toggle('open', v); dock.setAttribute('aria-expanded', String(v)); dockIc.innerHTML = icon(v ? 'x' : 'grid'); }
+  function setOpen(v) { document.documentElement.classList.toggle('sheet-open', v); sheet.classList.toggle('open', v); dock.setAttribute('aria-expanded', String(v)); dockIc.innerHTML = icon(v ? 'x' : 'grid'); }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
   tabbar.append(sheet, dock);
   const btabs = h('nav', { class: 'btabs', 'aria-label': 'التنقل الرئيسي' });
@@ -45,22 +49,26 @@ export function createShell() {
   }, Object.entries(ROLES).filter(([k]) => k !== 'admin').map(([k, v]) => h('option', { value: k }, v.label)));
 
   const viewBtn = h('button', { class: 'btn sm', type: 'button', onClick: () => { const toStu = role() !== 'student'; repo.setRole(toStu ? 'student' : 'teacher'); go(toStu ? '/' : '/t'); } }, 'عرض كطالب');
+  const partChip = h('button', { class: 'part-chip', type: 'button', 'aria-label': 'تغيير القسم', onClick: () => { clearPartChosen(); if (location.hash === '#/' || location.hash === '' ) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/'; } }, '');
   const backBtn = h('button', { class: 'top-back', type: 'button', 'aria-label': 'رجوع', hidden: true, onClick: () => goBack() }, h('span', { html: icon('arrow') }));
   const el = h('div', { class: 'app' },
     h('aside', { class: 'side' }, brand(), sideNav,
       null),
     h('div', { class: 'col' },
-      h('header', { class: 'top' }, backBtn, h('a', { class: 'brand brand-top', href: '#/', 'aria-label': 'أفق قدرات كمي ولفظي' }, h('img', { class: 'logo-img', src: 'icons/logo-sm.png?v=4', alt: '', width: 68, height: 51 }), h('span', { class: 'brand-words' }, h('b', null, 'أفق'), h('small', null, 'قدرات كمي ولفظي'))), h('span', { class: 'spacer' }), h('span', { class: 'beta-pill', title: 'النسخة التجريبية' }, 'نسخة تجريبية'), h('a', { class: 'gear', href: '#/settings', 'aria-label': 'الإعدادات', title: 'الإعدادات' }, h('span', { html: icon('sliders') })), ),
-      isStaff() ? h('div', { class: 'demo-bar' }, h('span', null, 'وضع الفريق'), viewBtn, h('button', { class: 'btn ghost sm', onClick: () => { lockStaff(); location.hash = '#/'; location.reload(); } }, 'خروج')) : null,
+      h('header', { class: 'top' }, backBtn, h('a', { class: 'brand brand-top', href: '#/', 'aria-label': 'أفق قدرات كمي ولفظي' }, h('img', { class: 'logo-img', src: 'icons/logo-sm.png?v=4', alt: '', width: 68, height: 51 }), h('span', { class: 'brand-words' }, h('b', null, 'أفق'), h('small', null, 'قدرات كمي ولفظي'))), h('span', { class: 'spacer' }), partChip, staffSwitchButton(), h('span', { class: 'beta-pill', title: 'النسخة التجريبية' }, 'نسخة تجريبية'), h('a', { class: 'gear', href: '#/settings', 'aria-label': 'الإعدادات', title: 'الإعدادات' }, h('span', { html: icon('sliders') })), ),
+      isStaff() ? h('div', { class: 'demo-bar' }, h('span', null, staffLogin() ? ACCOUNTS[staffLogin()].label : 'وضع الفريق'), viewBtn, h('button', { class: 'btn ghost sm', onClick: () => { lockStaffAll(); location.hash = '#/'; location.reload(); } }, 'خروج إلى الطالب')) : null,
       view),
     tabbar, btabs);
+
+  new MutationObserver(() => { partChip.textContent = `${PARTS[getPart()]} ⇄`; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-part'] });
 
   function render(path) {
     const r = role();
     picker.value = r === 'admin' ? 'teacher' : r;
     viewBtn.textContent = r === 'student' ? 'العودة للوحة الفريق' : 'عرض كطالب';
     visits++; backBtn.hidden = !canBack(path);
-    const items = NAV[r];
+    partChip.textContent = `${PARTS[getPart()]} ⇄`; partChip.hidden = r !== 'student' || isScoped(); partChip.style.display = partChip.hidden ? 'none' : '';
+    const items = NAV[r].filter((n) => !isScoped() || (n.to !== '/a' && n.to !== '/t/stats'));
     sideNav.replaceChildren(...items.map((n) => link(n, path)));
     const cur = (n) => (n.exact ? path === n.to : path.startsWith(n.base || n.to.split('?')[0]));
     sheetGrid.replaceChildren(...items.map((n, i) => {

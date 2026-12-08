@@ -1,4 +1,7 @@
 import { h } from '../../core/dom.js';
+import { supervisor } from '../../core/brand.js';
+import { nowCard } from './nowcard.js';
+import { reviewStrip, motivationLine } from './strips.js';
 import { countVideos } from './ustaz-lessons.js';
 import { icon } from '../../core/icons.js';
 import * as eng from '../../engine/engine.js';
@@ -6,12 +9,15 @@ import { repo } from '../../store/repo.js';
 import * as jr from '../../store/journey.js';
 import { GROUPS } from '../../data/taxonomy.js';
 import { session } from '../../core/auth.js';
-import { tabbed } from '../../components/tabs.js';
 import { GUIDE } from '../../data/guide.js';
 import { playFiles } from '../../core/speech.js';
 import { isTrial, practiceLeft } from '../../core/trial.js';
-import { getPart, setPart, PARTS, topicInPart, skillInPart } from '../../store/part.js';
+import { getPart, setPart, PARTS, topicInPart, skillInPart, hasChosenPart, markPartChosen } from '../../store/part.js';
 import { isStaff } from '../../core/staff.js';
+import { trackBanner } from './track.js';
+import { studentIntroKey } from '../common/intro-video.js';
+import { examDateCard } from '../../components/exam-date.js';
+import { h as _h } from '../../core/dom.js';
 
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const fmt = (t) => { const [h_, m] = t.split(':').map(Number); return `${AR(h_ % 12 === 0 ? 12 : h_ % 12)}:${AR(String(m).padStart(2, '0'))} ${h_ >= 12 ? 'م' : 'ص'}`; };
@@ -19,7 +25,7 @@ function journeyCard() {
   const w = jr.where(), ph = jr.PHASES[w.phase], p = Math.min(100, Math.round((w.day / w.total) * 100)), due = eng.dueCount();
   return h('section', { class: 'card stack', 'aria-label': 'رحلتك' },
     h('div', { class: 'row between' }, h('h3', { style: 'margin:0' }, `اليوم ${AR(w.day)} من ${AR(w.total)}`), h('span', { class: 'badge ok' }, ph.t)),
-    h('div', { role: 'progressbar', 'aria-valuenow': String(p), 'aria-valuemin': '0', 'aria-valuemax': '100', style: 'height:8px;border-radius:99px;background:rgba(20,35,74,.12);overflow:hidden' }, h('div', { style: `height:100%;width:${p}%;background:#F0C23A` })),
+    h('div', { role: 'progressbar', 'aria-valuenow': String(p), 'aria-valuemin': '0', 'aria-valuemax': '100', style: 'height:8px;border-radius:99px;background:rgba(20,35,74,.12);overflow:hidden' }, h('div', { style: `height:100%;width:${p}%;background:var(--gold)` })),
     h('p', { class: 'muted small', style: 'margin:0' }, `${w.hasExam ? `تبقى ${AR(w.remaining)} يوم على اختبارك. ` : ''}${ph.b}`),
     h('div', { class: 'row-wrap' },
       due ? h('a', { class: 'btn sm ghost', href: '#/mistakes' }, `أخطاء تنتظرك (${AR(due)})`) : null,
@@ -41,7 +47,6 @@ function roundsCard() {
 
 const GICON = { num: 'calc', app: 'chart', geo: 'shapes', cnt: 'puzzle', ufq: 'star', verbal: 'pen', exam: 'clock' };
 const GCOL = { num: 1, app: 2, geo: 3, cnt: 4, ufq: 5, verbal: 6, exam: 7 };
-const SUN = `<svg class="sun3d" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="sg" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".55" stop-color="#F7C93E"/><stop offset="1" stop-color="#D9921A"/></radialGradient><filter id="ss"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5a3600" flood-opacity=".35"/></filter></defs><g stroke="#FFE08A" stroke-width="7" stroke-linecap="round" filter="url(#ss)"><path d="M60 8v14M22 24l9 10M98 24l-9 10M8 60h14M112 60h-14"/></g><path d="M26 92a34 34 0 0 1 68 0z" fill="url(#sg)" filter="url(#ss)"/><path d="M36 82a24 24 0 0 1 22-18" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="8" y="94" width="104" height="5" rx="2.5" fill="#FFE08A" opacity=".8"/></svg>`;
 const dateAr = () => new Intl.DateTimeFormat('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 
 const greet = () => { const hr = new Date().getHours(); return hr < 12 ? 'صباح الخير' : hr < 18 ? 'مرحباً' : 'مساء الخير'; };
@@ -52,14 +57,14 @@ function welcome() {
 
 function vbanner() {
   const a = h('a', { class: 'lt-vban', href: '#/ustaz-lessons', hidden: true }, h('span', { class: 'lt-vic', 'aria-hidden': 'true', html: icon('film') }),
-    h('span', null, h('b', null, 'دروس الأستاذ المصوّرة'), h('small', null, 'شرح الأستاذ إبراهيم البربري بالفيديو')), h('span', { class: 'lt-go', 'aria-hidden': 'true' }, '‹'));
+    h('span', null, h('b', null, 'دروس الأستاذ المصوّرة'), h('small', null, 'شرح ' + supervisor() + ' بالفيديو')), h('span', { class: 'lt-go', 'aria-hidden': 'true' }, '‹'));
   countVideos().then((n) => { if (n) { a.hidden = false; a.querySelector('small').textContent = `${AR(n)} دروس — اضغط للمشاهدة`; } });
   return a;
 }
 
 export function homeView() {
   const wrap = h('div', { class: 'home-wrap' });
-  const draw = () => wrap.replaceChildren(homeInner(draw));
+  const draw = () => wrap.replaceChildren(trackBanner(), examDateCard(draw), introCard(), homeInner(draw));
   draw();
   return wrap;
 }
@@ -132,7 +137,20 @@ function mentorCard(nx, done, total, redraw) {
   return { slim, week, streak: sk.n };
 }
 
+function partGate(redraw) {
+  const pick = (k) => { setPart(k); markPartChosen(); redraw(); };
+  const card = (k, title, sub, iconName) => h('button', { class: `pg-card pg-${k}`, type: 'button', onClick: () => pick(k) },
+    h('span', { class: 'pg-ic', html: icon(iconName) }), h('b', null, title), h('small', null, sub));
+  return h('div', { class: 'part-gate' },
+    h('h1', null, 'ماذا تريد أن تتدرّب عليه؟'),
+    h('p', { class: 'muted' }, 'اختر قسماً، وسيفتح التطبيق عليه في كل مرة. تستطيع تغييره متى شئت من الشريط العلوي.'),
+    h('div', { class: 'pg-grid' },
+      card('quant', 'كمي', 'مسائل وخطوات حل وفيديوهات الأستاذ', 'calc'),
+      card('verbal', 'لفظي', 'قطع قراءة وتحليل نصوص وتدريب', 'pen')));
+}
+
 function homeInner(redraw) {
+  if (!hasChosenPart()) return partGate(redraw);
   const M = mentorCard(eng.nextRound(), eng.roundsDoneToday(), eng.todayRounds().length, redraw);
   const mistakes = repo.mistakes();
   const rs = eng.todayRounds(), nx = eng.nextRound(), done = eng.roundsDoneToday();
@@ -153,9 +171,9 @@ function homeInner(redraw) {
   const part = getPart();
   const pswitch = h('div', { class: 'part-switch', role: 'tablist', 'aria-label': 'القسم' }, Object.entries(PARTS).map(([k, v]) =>
     h('button', { role: 'tab', class: k === part ? 'on' : '', 'aria-selected': String(k === part), onClick: () => { if (k !== part) { setPart(k); redraw(); } } }, h('span', { class: 'ps-ic', html: icon(k === 'verbal' ? 'pen' : 'calc') }), v)));
-  const heroN = h('section', { class: 'hero' }, (() => { const w = h('span'); w.innerHTML = SUN; return w.firstChild; })(),
+  const heroN = h('section', { class: 'hero' },
       h('div', { class: 'hero-top' }, h('div', null, h('small', null, dateAr()), h('h2', null, welcome())),
-        h('div', { class: 'ring', style: `--p:${pct}`, role: 'img', 'aria-label': `أتممتَ ${AR(done)} من ${AR(rs.length)} جولات` }, h('b', null, `${AR(done)}/${AR(rs.length)}`))),
+        h('div', { class: 'ring', style: `--p:${pct}`, role: 'img', 'aria-label': `أتممتَ ${AR(done)} من ${AR(rs.length)} جولات` }, h('b', null, `${AR(done)} من ${AR(rs.length)}`))),
       h('p', { class: 'focus-kicker' }, allDone ? 'أحسنت — أتممتَ جولات اليوم' : 'جولة اليوم'),
       h('a', { class: 'btn accent focus-btn', href: nx ? go(nx.r, nx.i) : '#/practice?mode=quick' }, allDone ? 'تدريب سريع' : 'ابدأ الجولة'),
       h('div', { class: 'hero-stats' }, n
@@ -168,9 +186,21 @@ function homeInner(redraw) {
       tile('#/mistakes', 'xcircle', 'أخطائي', null, 2),
       tile('#/solve', 'stairs', 'مسألة محلولة', null, 5));
   return h('div', { class: 'stack focus-home rich' },
-    pswitch,
-    tabbed({ key: 'home', tabs: [
-      { id: 'today', label: 'اليوم', render: () => h('div', { class: 'stack' }, heroN, M.slim) },
-      { id: 'journey', label: 'رحلتي', render: () => h('div', { class: 'stack' }, M.slim, h('section', { class: 'card stack wk-card' }, h('div', { class: 'row between' }, h('h3', { style: 'margin:0' }, 'نشاطك هذا الأسبوع'), M.streak ? h('span', { class: 'badge ok' }, `${AR(M.streak)} أيام متتالية`) : null), M.week), journeyCard(), trialN) },
-      { id: 'tools', label: 'أدواتي', render: () => h('div', { class: 'stack' }, M.slim, vbanner(), gridN) }] }));
+    (() => {
+      // صفحة رئيسية واحدة بلا تبويبات: نفس المكوّنات ونفس الدوال، بترتيب عرض جديد.
+      const wk = h('section', { class: 'card stack wk-card' }, h('div', { class: 'row between' }, h('h3', { style: 'margin:0' }, 'نشاطك هذا الأسبوع'), M.streak ? h('span', { class: 'badge ok' }, `${AR(M.streak)} أيام متتالية`) : null), M.week, motivationLine(part));
+      const put = (el, o, slot) => { if (el) { el.style.order = String(o); el.dataset.slot = slot; } return el; };
+      const main = h('div', { class: 'hf-main' }, put(nowCard(), 1, 'main'), put(reviewStrip(part), 1, 'main'), put(journeyCard(), 4, 'main'), put(vbanner(), 6, 'main'));
+      const side = h('div', { class: 'hf-side' }, put(M.slim, 2, 'side'), put(wk, 3, 'side'), put(gridN, 5, 'side'), put(trialN, 7, 'side'));
+      return h('div', { class: 'home-flow' }, put(heroN, 0, 'hero'), main, side);
+    })());
+}
+
+function introCard() {
+  const k = studentIntroKey(); const key = 'ufuq_intro_hide_' + k;
+  try { if (localStorage.getItem(key)) return _h('div'); } catch { /* */ }
+  const box = _h('div', { class: 'card', style: 'display:flex;align-items:center;gap:10px' },
+    _h('a', { href: '#/intro', style: 'flex:1;text-decoration:none;color:inherit' }, _h('b', null, '▶ فيديو تعريفي قصير'), _h('div', { class: 'muted small' }, 'تعرّف على أفق في ثلاث دقائق')),
+    _h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'إخفاء', onClick: () => { try { localStorage.setItem(key, '1'); } catch { /* */ } box.remove(); } }, '✕'));
+  return box;
 }

@@ -4,6 +4,7 @@
  * ARAFAT ALRAJHI © 2026
  */
 import { h, toast } from '../../core/dom.js';
+import { supervisedBy } from '../../core/brand.js';
 import { isStaff } from '../../core/staff.js';
 import { idbGet, idbSet, idbDel } from './live-store.js';
 import { openPicker } from './live-picker.js';
@@ -91,7 +92,7 @@ export function liveView() {
   async function showPage() {
     const e = curE(); if (!e) return;
     const token = ++S.rendering;
-    pageLbl.textContent = `${S.cur + 1} / ${S.entries.length}${e.t === 'blank' ? ' (ورقة بيضاء)' : e.t === 'q' ? ' · ' + e.label : ''}`;
+    pageLbl.textContent = `${S.cur + 1} من ${S.entries.length}${e.t === 'blank' ? ' (ورقة بيضاء)' : e.t === 'q' ? ' · ' + e.label : ''}`;
     clearTimeout(seenT); const sid = eid(e); seenT = setTimeout(() => { if (!S.seen.has(sid)) { S.seen.add(sid); scheduleSave(); } }, 2000);
     const avail = Math.min(stage.parentElement.clientWidth || 360, 1000);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -217,7 +218,7 @@ export function liveView() {
     const { PDFDocument } = await loadPdfLib();
     const out = await PDFDocument.create();
     const date = S.date; const d = new Date(date + 'T12:00:00');
-    const stamp = `حصة ${longDate(d)} — أفق القدرات · بإشراف الأستاذ إبراهيم البربري`;
+    const stamp = `حصة ${longDate(d)} — أفق القدرات · ${supervisedBy()}`;
     let picked, src = null;
     if (S.mode === 'q') {
       const explained = S.entries.filter((e) => S.seen.has(eid(e)) || (S.strokes[eid(e)] || []).length);
@@ -239,7 +240,7 @@ export function liveView() {
       c.font = '700 46px Tajawal, "Segoe UI", Tahoma, sans-serif'; c.fillText(longDate(d), 620, 1030);
       c.fillStyle = '#555'; c.font = '600 38px Tajawal, "Segoe UI", Tahoma, sans-serif'; c.fillText(S.name.replace(/\.pdf$/i, ''), 620, 1110);
       if (S.mode === 'q') c.fillText(`${picked.length} ${picked.length === 1 ? 'ورقة' : 'أوراق'} (أسئلة مختارة)`, 620, 1170);
-      c.fillStyle = '#123F9E'; c.font = '700 40px Tajawal, "Segoe UI", Tahoma, sans-serif'; c.fillText('بإشراف الأستاذ إبراهيم البربري', 620, 1560);
+      c.fillStyle = '#123F9E'; c.font = '700 40px Tajawal, "Segoe UI", Tahoma, sans-serif'; c.fillText(supervisedBy(), 620, 1560);
       const pb = await new Promise((r) => cv.toBlob(r, 'image/png')); const pi = await out.embedPng(new Uint8Array(await pb.arrayBuffer())); cp.drawImage(pi, { x: 0, y: 0, width: lastSize[0], height: lastSize[1] }); }
     for (const e of picked) {
       let pg;
@@ -323,7 +324,7 @@ export function liveView() {
   /* ---------- فتح ملف / وضع الأسئلة ---------- */
   const home = () => {
     picker.replaceChildren(
-      h('h1', null, '🎓 حصة مباشرة'),
+      h('h1', null, 'حصة مباشرة'),
       h('p', { class: 'lv-note' }, 'افتح ملف PDF من جهازك، ثم اكتب بخط يدك فوق الصفحات أو اختر أسئلة محددة لشرحها فقط. يمكنك تسجيل الحصة فيديو، وتصدير ملف بتاريخ الحصة. لا يُرفع شيء إلى أي مكان.'),
       h('button', { class: 'lv-btn go big', onClick: () => fileIn.click() }, '📂 اختر ملف PDF'));
     idbGet(S.key).then((s) => {
@@ -350,7 +351,7 @@ export function liveView() {
   function showChoice() {
     picker.hidden = false; bar.hidden = true; wrap.hidden = true;
     picker.replaceChildren(h('h1', null, '📄 ' + S.name.replace(/\.pdf$/i, '')), h('p', { class: 'lv-note' }, `${S.pdf.numPages} صفحة. كيف تريد الحصة؟`),
-      h('button', { class: 'lv-btn go big', onClick: () => openPick() }, '🎯 اختيار أسئلة محددة (حسب الدرس أو النوع أو الصعوبة)'),
+      h('button', { class: 'lv-btn go big', onClick: () => openPick() }, 'اختيار أسئلة محددة (حسب الدرس أو النوع أو الصعوبة)'),
       h('button', { class: 'lv-btn big', onClick: () => enterView() }, '📖 فتح الملف كاملًا والكتابة عليه'),
       h('button', { class: 'lv-btn', onClick: () => { home(); } }, 'رجوع'));
   }
@@ -396,7 +397,7 @@ export function liveView() {
   bar.append(
     h('div', { class: 'lv-row tools' }, mk('pen', '✏️ قلم'), mk('hi', '🖍️ تظليل'), mk('erase', '🧽 ممحاة'), ...colorBtns, undoB),
     h('div', { class: 'lv-row nav' }, prev, pageLbl, next, h('button', { class: 'lv-btn', onClick: addBlank }, '➕ ورقة'), moreBtn),
-    h('div', { class: 'lv-row act' }, h('button', { class: 'lv-btn', onClick: () => { if (S.mode === 'q' && !confirm('اختيار أسئلة جديدة سيبدأ حصة جديدة ويستبدل الحالية. متابعة؟')) return; openPick(); } }, '🎯 اختيار أسئلة'), recBtn),
+    h('div', { class: 'lv-row act' }, h('button', { class: 'lv-btn', onClick: () => { if (S.mode === 'q' && !confirm('اختيار أسئلة جديدة سيبدأ حصة جديدة ويستبدل الحالية. متابعة؟')) return; openPick(); } }, 'اختيار أسئلة'), recBtn),
     more,
   );
   const exportBox = h('div', { class: 'lv-export' },

@@ -193,6 +193,9 @@ export function adapt(sess, idx, rStreak, wStreak) {
 }
 
 /* ---------- recording ---------- */
+/** فواصل مراجعة الخطأ بالأيام. السجلات القديمة بلا حقل step تُحمَل على فاصلها الحالي. */
+export const REVIEW_LADDER = [1, 3];   // خطأ → أول إجابة صحيحة (فوراً أو عند الموعد) → إجابة صحيحة بعد ٣ أيام → يخرج من المراجعة
+const reviewStep = (r) => (r.step != null ? Math.min(REVIEW_LADDER.length - 1, r.step) : r.interval <= 1 ? 0 : r.interval <= 3 ? 1 : 2);
 export function record(q, correct, { picked = null, ms = 0, role = 'active', skipReview = false } = {}) {
   state(); const id = skillOf(q), st = sk(id), d = today();
   S.asked[q.id] = d;
@@ -201,26 +204,33 @@ export function record(q, correct, { picked = null, ms = 0, role = 'active', ski
   if (!st.days.includes(d)) st.days.push(d);
   if (st.first === null) st.first = d; st.last = d;
   if (!correct) {
-    if (!S.review.find((r) => r.qid === q.id)) S.review.push({ qid: q.id, due: d + 1, interval: 1 });
+    const cur = S.review.find((r) => r.qid === q.id);     // خطأ جديد أو متكرر: يعود بعد يوم، ثم يُحتسب له النجاح مرتين فقط
+    if (cur) { cur.step = 0; cur.interval = 1; cur.due = d + 1; cur.p = partOf(id) === 'verbal' ? 'verbal' : 'quant'; } else S.review.push({ qid: q.id, due: d + 1, interval: 1, step: 0, p: partOf(id) === 'verbal' ? 'verbal' : 'quant' });
     const tag = q.tags && picked != null ? q.tags[String(picked)] : null;   // per-distractor diagnosis tag
     if (tag) S.tagCount[tag] = (S.tagCount[tag] || 0) + 1;
     S.qMiss[q.id] = (S.qMiss[q.id] || 0) + 1;
-  } else { S.review = S.review.filter((r) => r.qid !== q.id); if (S.qMiss[q.id]) S.qMiss[q.id] = 0; }
+  } else {
+    const r = S.review.find((x) => x.qid === q.id);
+    if (r && (reviewStep(r) === 0 || r.due <= d)) {          // أول إجابة صحيحة بعد الخطأ تُحتسب فوراً (إعادة المحاولة بعد فهم الشرح)، والثانية عند موعدها فيتخرّج
+      const k = reviewStep(r) + 1;
+      if (k >= REVIEW_LADDER.length) S.review = S.review.filter((x) => x !== r); else { r.step = k; r.interval = REVIEW_LADDER[k]; r.due = d + REVIEW_LADDER[k]; }
+    }
+    if (S.qMiss[q.id]) S.qMiss[q.id] = 0;
+  }
   evaluate(id); save();
 }
 export function finishSession(sess, right, total, wrongIds = []) {
   state(); const d = today();
   const pct = total ? right / total : 0;
-  if (pct > 0.85) S.targetDiff = Math.min(5, S.targetDiff + 1); else if (pct < 0.6) S.targetDiff = Math.max(1, S.targetDiff - 1);
+  if (sess.kind === 'due') { /* مراجعة الأخطاء لا تغيّر مستوى الصعوبة */ } else if (pct > 0.85) S.targetDiff = Math.min(5, S.targetDiff + 1); else if (pct < 0.6) S.targetDiff = Math.max(1, S.targetDiff - 1);
   const gap = S.lastActive === null ? 0 : d - S.lastActive;
   S.streak = S.lastActive === null || gap <= 3 ? S.streak + 1 : 1; S.bestStreak = Math.max(S.bestStreak, S.streak);
   S.lastActive = d; S.sessionCount += 1;
-  S.review.forEach((r) => { if (r.due <= d) { r.interval = Math.min(21, r.interval * 2 + 1); r.due = d + r.interval; } });
   const beaten = Object.keys(S.qMiss).filter((i) => S.qMiss[i] >= 2 && repo.get(i));
   if (S.duel) { if (!wrongIds.includes(S.duel.qid) && sess.items.some((i) => i.role === 'duel')) S.duel = null; else if (sess.items.some((i) => i.role === 'duel')) S.duel.due = d + 10; }
   if (!S.duel && beaten.length) S.duel = { qid: beaten[0], due: d + 14 };
   S.history.unshift({ day: d, right, total, skill: sess.skill }); S.history = S.history.slice(0, 40);
-  markRoundDone();
+  if (sess.kind !== 'due') markRoundDone();
   save();
 }
 
@@ -229,7 +239,22 @@ export function overview() {
   state();
   return mine().map((id) => ({ id, ...skillInfo(id), status: sk(id).status, pct: mastery(id), count: bySkill()[id].length, due: S.review.filter((r) => { const q = repo.get(r.qid); return q && skillOf(q) === id && r.due <= today(); }).length }));
 }
-export const dueCount = () => (state(), S.review.filter((r) => r.due <= today()).length);
+const inPartR = (r, part) => { const q = repo.get(r.qid), p = r.p || (q ? partOf(skillOf(q)) : null); return !!p && (p === 'verbal') === (part === 'verbal'); };
+const dueRows = (part) => { state(); return S.review.filter((r) => r.due <= today() && (!part || inPartR(r, part)) && (repo.get(r.qid) || {}).status !== 'review'); };
+/** عدد أخطاء مستحقة المراجعة اليوم (للقسم إن حُدّد؛ الأسئلة غير المحمَّلة لا تُعَدّ). */
+export const dueCount = (part = null) => (state(), part ? dueRows(part).length : S.review.filter((r) => r.due <= today()).length);
+/** جلسة مراجعة مخصّصة: المستحق اليوم فقط، الأقدم موعداً أولاً. */
+export function buildDueSession({ part = null, size = 12 } = {}) {
+  const items = dueRows(part).filter((r) => repo.get(r.qid)).sort((a, b) => a.due - b.due).slice(0, size).map((r) => ({ q: repo.get(r.qid), role: 'review' }));
+  return { items, skill: items.length ? skillOf(items[0].q) : null, part, kind: 'due' };
+}
+/** أضعف المهارات بحسب دقّتها الأخيرة (نافذة آخر ١٥ إجابة)، للقسم المحدّد. */
+export function weakSkills(part, n = 5, minN = 2) {
+  state();
+  return mine().filter((id) => partOf(id) === part || (part === 'quant' && partOf(id) === 'ready'))
+    .map((id) => { const st = sk(id), w = st.window.length; return { id, name: skillInfo(id).name, n: w, acc: w ? Math.round((st.window.filter(Boolean).length / w) * 100) : null }; })
+    .filter((x) => x.n >= minN && x.acc < 75).sort((a, b) => a.acc - b.acc || b.n - a.n).slice(0, n);
+}
 export const engineState = () => state();
 
 /* ---------- exam simulation (sections, timer, no return to a finished section) ---------- */

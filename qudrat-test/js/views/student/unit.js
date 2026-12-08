@@ -1,4 +1,8 @@
+import { askBox } from '../../core/asks.js';
+import { supervisor } from '../../core/brand.js';
+import { enhanceVideo } from '../../core/vplus.js';
 import { h } from '../../core/dom.js';
+import { icon } from '../../core/icons.js';
 import { rich } from '../../core/math.js';
 import { isStaff } from '../../core/staff.js';
 import { getUnits, listItems, loadShipped, mediaURL, markStage, setChecked, STAGES } from '../../store/ustaz.js';
@@ -6,7 +10,7 @@ import { unitOpen, lockCard } from '../../core/trial.js';
 
 const ORDER = ['idea', 'rule', 'example', 'corner', 'check'];
 const LABEL = { idea: 'الفكرة', rule: 'القاعدة', example: 'مثال', corner: 'ركن الأستاذ', check: 'تأكّد' };
-const USTAZ = 'الأستاذ إبراهيم البربري';
+const ustaz = () => supervisor();
 const LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const mark = (t) => rich(t).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>');
@@ -25,10 +29,16 @@ export function itemNode(it) {
       const m = it.type === 'video' ? h('video', { controls: true, playsinline: true, preload: 'metadata', src, poster: it.poster || null })
         : it.type === 'audio' ? h('audio', { controls: true, preload: 'metadata', src })
           : h('img', { src, alt: it.title || 'صورة من الأستاذ', loading: 'lazy' });
+      if (it.type === 'video' || it.type === 'audio') {
+        // حماية خفيفة من الحفظ العابر: بلا زر تنزيل ولا قائمة نسخ/حفظ ولا صورة داخل صورة
+        m.setAttribute('controlsList', 'nodownload noremoteplayback'); m.disablePictureInPicture = true;
+        m.addEventListener('contextmenu', (e) => e.preventDefault());
+      }
       slot.replaceChildren(m);
+      if (it.type === 'video') { slot.append(enhanceVideo(m, it.id)); box.append(askBox(it.id, it.title)); }
     }).catch(() => slot.replaceChildren(h('small', { class: 'muted' }, 'تعذّر تحميل الملف')));
   }
-  box.append(h('span', { class: 'lt-by' }, USTAZ));
+  box.append(h('span', { class: 'lt-by' }, ustaz()));
   return box;
 }
 
@@ -44,7 +54,7 @@ function emptyBox(unitId, big) {
 function ustazBlock(unitId, stage) {
   const items = listItems(unitId, stage) || [];
   return h('section', { class: 'lt-ustaz', 'aria-label': 'ركن الأستاذ' },
-    h('h3', null, 'ركن الأستاذ ', h('small', null, USTAZ)),
+    h('h3', null, 'ركن الأستاذ ', h('small', null, ustaz())),
     items.length ? items.map(itemNode) : emptyBox(unitId, false));
 }
 
@@ -61,7 +71,7 @@ export function unitView(ctx) {
     try { data = await getUnits(); await loadShipped(); } catch (e) { /* */ }
     const u = data && data.units && data.units[id];
     if (!u) { root.replaceChildren(h('div', { class: 'empty' }, h('h2', null, 'لا توجد وحدة بهذا الاسم'), h('a', { class: 'btn primary', href: '#/learn-hub' }, 'العودة إلى أتعلّم'))); return; }
-    const list = (data.tracks && data.tracks[0] && data.tracks[0].units) || Object.keys(data.units);
+    const list = (((data.tracks || []).find((t) => (t.units || []).includes(id)) || (data.tracks || [])[0] || {}).units) || Object.keys(data.units);
     const next = data.units[list[list.indexOf(id) + 1]] || null;
     const stage = ORDER.includes(ctx.query && ctx.query.stage) ? ctx.query.stage : 'idea';
     const si = ORDER.indexOf(stage);
@@ -77,7 +87,7 @@ export function unitView(ctx) {
       u.status === 'ufuq-draft' ? h('span', { class: 'lt-draft' }, 'شرح أفق — قيد مراجعة الأستاذ') : null);
 
     const nvid = videosOf(id).length;
-    const vhint = nvid && stage !== 'corner' ? h('a', { class: 'lt-vhint', href: go('corner') }, '🎬', h('span', null, `للأستاذ ${AR(nvid)} ${nvid === 1 ? 'فيديو' : 'فيديوهات'} تشرح هذه الوحدة — شاهدها في «ركن الأستاذ»`), h('span', { 'aria-hidden': 'true' }, '‹')) : null;
+    const vhint = nvid && stage !== 'corner' ? h('a', { class: 'lt-vhint', href: go('corner') }, h('span', { class: 'ic-film', 'aria-hidden': 'true', html: icon('film') }), h('span', null, `للأستاذ ${AR(nvid)} ${nvid === 1 ? 'فيديو' : 'فيديوهات'} تشرح هذه الوحدة — شاهدها في «ركن الأستاذ»`), h('span', { 'aria-hidden': 'true' }, '‹')) : null;
     const body = h('section', { class: `lt-stage s-${stage}`, 'aria-live': 'polite' });
     const nav = (prev, nxt) => h('div', { class: 'lt-nav' },
       prev ? h('a', { class: 'btn', href: go(prev) }, 'السابق') : h('span'),
@@ -108,7 +118,7 @@ export function unitView(ctx) {
     } else if (stage === 'corner') {
       const own = listItems(id, 'corner') || [];
       const others = STAGES.filter((s) => s !== 'corner').map((s) => [s, listItems(id, s) || []]).filter(([, a]) => a.length);
-      body.append(h('div', { class: 'lt-corner' }, h('h2', null, 'ركن الأستاذ'), h('p', { class: 'by' }, USTAZ),
+      body.append(h('div', { class: 'lt-corner' }, h('h2', null, 'ركن الأستاذ'), h('p', { class: 'by' }, ustaz()),
         own.length ? own.map(itemNode) : emptyBox(id, true),
         others.length ? h('div', { class: 'lt-gallery' }, h('h3', null, 'من شروحات الأستاذ في المراحل الأخرى'),
           others.map(([s, a]) => h('div', { class: 'lt-gal-grp' }, h('h4', null, LABEL[s]), a.map(itemNode)))) : null),

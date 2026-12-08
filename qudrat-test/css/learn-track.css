@@ -104,3 +104,15 @@
 .ad-card{margin:14px 0;display:flex;flex-direction:column;gap:10px}
 .ad-card img{display:block;width:100%;max-width:520px;margin-inline:auto;border-radius:20px;box-shadow:0 6px 22px rgba(18,63,158,.25)}
 .ad-card .btn{max-width:520px;margin-inline:auto}
+
+/* أدوات الفيديو: السرعة والرجوع */
+.vp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 8px 0 2px; }
+.vp-b { font: inherit; font-size: .85rem; font-weight: 800; min-width: 38px; min-height: 40px; padding: 4px 7px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.vp-b[aria-pressed=true] { background: #E6EEFB; border-color: #17469E; color: #17469E; }
+.vp-b:focus-visible { outline: 3px solid #E5A93A; outline-offset: 2px; }
+.vp-skip { background: #FFF4DC; }
+.vp-resume { flex-basis: 100%; text-align: center; font-size: .82rem; color: #17469E; font-weight: 700; }
+
+.ask{margin-top:.5rem}.ask-form{display:grid;gap:.4rem;margin-top:.4rem}.ask-form textarea{width:100%;padding:.5rem;border:1px solid var(--line,#ccd);border-radius:10px;font:inherit}
+.ask-list{margin-top:.5rem;display:grid;gap:.4rem}.ask-h{font-size:.85rem}.ask-it{padding:.5rem .6rem;border-radius:10px;background:rgba(120,140,200,.1)}.ask-q{font-weight:600}.ask-a{margin-top:.2rem}
+.now-t{font-size:1.15rem;font-weight:700}.now-card{border-inline-start:4px solid #F0C23A}

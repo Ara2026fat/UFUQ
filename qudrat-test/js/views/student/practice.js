@@ -1,3 +1,5 @@
+import { ustazFor } from '../../core/ustaz-link.js';
+import { itemNode } from './unit.js';
 import { getPart, isVerbalTopic } from '../../store/part.js';
 import { h, shuffle, toast } from '../../core/dom.js';
 import { qn } from '../../core/plural.js';
@@ -12,11 +14,14 @@ import { vizFor } from '../../components/viz.js';
 import { QuestionCard, optionsOf, stepsList, stepReveal } from '../../components/question.js';
 import { ERROR_TYPES, topicTitle } from '../../data/taxonomy.js';
 import { listenBtn } from '../../components/listen.js';
+import { skTopic } from '../../store/track.js';
 import { hasUfLesson, loadLessons, ufLessonView } from './uflesson.js';
 import { hasLesson, lessonView } from './lesson.js';
 import { generate, GENERATABLE } from '../../data/generators.js';
 import * as jr from '../../store/journey.js';
 import { isTrial, practiceLeft, usePractice, lockCard } from '../../core/trial.js';
+import { reportLink } from '../../components/report-sheet.js';
+import { qtimer, clock, paceClass } from '../../core/qtime.js';
 
 const SIZE = 5;
 loadLessons();
@@ -27,7 +32,9 @@ function pickSession(query) {
   }
   const all = repo.practiceQuestions();
   if (query.q) { const one = repo.get(query.q); return one ? [one] : []; }
-  if (query.topic) return shuffle(all.filter((x) => x.topic === query.topic)).slice(0, SIZE);
+  const nQ = Math.min(40, Math.max(1, parseInt(query.n, 10) || SIZE));
+  if (query.sk) { const seen0 = new Set(repo.attempts().map((a) => a.qid)); return shuffle(all.filter((x) => x.skill === query.sk)).sort((a, b) => (seen0.has(a.id) ? 1 : 0) - (seen0.has(b.id) ? 1 : 0)).slice(0, nQ); } // مهارة من مسار الدورة: غير المحلولة أولاً
+  if (query.topic) return shuffle(all.filter((x) => x.topic === query.topic)).slice(0, nQ);
   // quick: unseen + weak topics first, at most 2 per topic
   const stats = repo.topicStats();
   const seen = new Set(repo.attempts().map((a) => a.qid));
@@ -52,19 +59,19 @@ function pickTwin(q) {
 export function practiceView(ctx) {
   const wrap = h('div', null, h('div', { class: 'empty' }, h('p', null, 'جارٍ التحميل…')));
   const q = ctx.query;
-  if (isTrial() && !q.q && q.mode !== 'retry' && !q.skill) { // تدريب مهارة من وحدة مفتوحة لا يُحسب من حصّة اليوم
+  if (isTrial() && !q.q && q.mode !== 'retry' && !q.skill && q.kind !== 'due') { // تدريب مهارة من وحدة مفتوحة لا يُحسب من حصّة اليوم
     if (!practiceLeft()) return lockCard('انتهت جلسات اليوم التجريبية', 'جلسات التدريب المجانية ٣ في اليوم. عُد غداً لجلسات جديدة، أو راجع أخطاءك الآن.', ['#/mistakes', 'راجع أخطائي']);
     usePractice();
   }
   if (q.mode === 'daily') {
     loadAllBanks().then(() => eng.loadGraph()).then(() => {
-      const sess = eng.buildSession({ size: q.skill && isTrial() ? 15 : 10, part: q.part || getPart(), force: q.skill || null, kind: q.kind || 'new' });
+      const sess = q.kind === 'due' ? eng.buildDueSession({ part: q.part || getPart() }) : eng.buildSession({ size: q.skill && isTrial() ? 15 : 10, part: q.part || getPart(), force: q.skill || null, kind: q.kind || 'new' });
       ctx.daily = sess;
       wrap.replaceChildren(practiceInner(ctx));
     });
     return wrap;
   }
-  const need = q.topic ? loadBank(q.topic) : q.q ? loadAllBanks() : (q.mode === 'quick' || !q.mode)
+  const need = q.sk && skTopic(q.sk) ? loadBank(skTopic(q.sk)) : q.topic ? loadBank(q.topic) : q.q ? loadAllBanks() : (q.mode === 'quick' || !q.mode)
     ? bankIndex().then((i) => { const vp = getPart() === 'verbal'; return loadBanks(Object.keys(i).filter((t) => (t !== '_held' && t !== 'tm') && isVerbalTopic(t) === vp).sort(() => Math.random() - 0.5).slice(0, 4)); }) : loadAllBanks();
   Promise.resolve(need).then(() => wrap.replaceChildren(practiceInner(ctx)));
   return wrap;
@@ -84,25 +91,33 @@ function practiceInner(ctx) {
     if (s.i >= s.list.length) return result();
     const q = s.list[s.i];
     const twinOf = q.__twinOf || null;
-    const started = Date.now();
+    const tm = qtimer();
     const fb = h('div');
     const card = QuestionCard(q, { onPick: (picked) => answer(picked) });
 
     const total = s.list.length;
+    const qchip = h('span', { class: 'qtm ok', 'aria-label': 'زمن السؤال' }, '0:00');
+    let qfrozen = false;
+    const qtick = setInterval(() => {
+      if (qfrozen || !root.isConnected) { clearInterval(qtick); return; }
+      const ms = tm.ms(); qchip.textContent = clock(ms); qchip.className = `qtm ${paceClass(ms / 1000)}`;
+    }, 500);
     root.replaceChildren(
       h('div', { class: 'progress' },
         h('button', { class: 'x', type: 'button', 'aria-label': 'خروج', onClick: leave, html: icon('x') }),
         h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': s.i, 'aria-valuemax': total }, h('i', { style: `width:${(s.i / total) * 100}%` })),
-        h('small', { class: 'muted', dir: 'ltr' }, `${s.i + 1} / ${total}`)),
+        h('small', { class: 'muted' }, `${s.i + 1} من ${total}`),
+        qchip),
       h('div', { class: 'card stack' }, twinOf ? h('span', { class: 'badge info' }, 'سؤال مشابه للتأكد') : null, card.el, fb));
 
     function answer(picked) {
+      qfrozen = true; { const ms0 = tm.ms(); qchip.textContent = clock(ms0); qchip.className = `qtm ${paceClass(ms0 / 1000)}`; }
       const correct = picked === q.answer; let eased = false;
       try { jr.markActive(); } catch (e) { /* */ }
-      eng.record(q, correct, { picked, ms: Date.now() - started, role: q.__role });
+      eng.record(q, correct, { picked, ms: tm.ms(), role: q.__role });
       if (correct) { s.rs++; s.ws = 0; } else { s.ws++; s.rs = 0; }
-      if (s.daily) { const pos = s.list.findIndex((x, n) => n > s.i && !x.__twinOf); if (pos >= 0 && s.list[pos].__di != null) { const di = s.list[pos].__di, a = eng.adapt(s.daily, di, s.rs, s.ws); if (a) { const it = s.daily.items[di]; s.list[pos] = { ...it.q, __role: it.role, __di: di }; if (a === 'ease') { s.ws = 0; eased = true; } else s.rs = 0; } } }
-      repo.recordAttempt({ qid: q.id, topic: q.topic, choice: picked, correct, ms: Date.now() - started, mode: s.mode, twinOf });
+      if (s.daily && s.daily.kind !== 'due') { const pos = s.list.findIndex((x, n) => n > s.i && !x.__twinOf); if (pos >= 0 && s.list[pos].__di != null) { const di = s.list[pos].__di, a = eng.adapt(s.daily, di, s.rs, s.ws); if (a) { const it = s.daily.items[di]; s.list[pos] = { ...it.q, __role: it.role, __di: di }; if (a === 'ease') { s.ws = 0; eased = true; } else s.rs = 0; } } }
+      repo.recordAttempt({ qid: q.id, topic: q.topic, choice: picked, correct, ms: tm.ms(), mode: s.mode, twinOf });
       if (!correct && !repo.get(q.id)) repo.save({ ...q, __twinOf: undefined }); // keep generated mistakes in the notebook
       card.reveal(picked);
       if (correct) {
@@ -134,7 +149,8 @@ function practiceInner(ctx) {
       listenBtn(q.id, 1, 'استمع للحل'),
       steps,
       h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', style: 'margin-top:8px', onClick: (e) => { const on = e.currentTarget.getAttribute('aria-pressed') === 'true'; e.currentTarget.setAttribute('aria-pressed', String(!on)); repo.tagLastAttempt({ errType: on ? null : 'guess' }); } }, 'خمّنتُها'),
-      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn primary block', type: 'button', onClick: next }, s.i + 1 >= s.list.length ? 'النتيجة' : 'التالي')));
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn primary block', type: 'button', onClick: next }, s.i + 1 >= s.list.length ? 'النتيجة' : 'التالي')),
+      reportLink(q));
   }
 
   /** يعرض الدرس فوق الجولة دون مغادرتها، ثم يعيدك لنفس السؤال بزر واضح. */
@@ -169,9 +185,22 @@ function practiceInner(ctx) {
     const altNode = () => h('div', { class: 'alt' }, h('h4', null, q.alt?.title || 'طريقة أخرى'), h('p', { style: 'margin:0', html: rich(q.alt?.body || 'سيضيف الأستاذ شرحاً بديلاً لهذا السؤال.') }));
     const ideaNode = () => h('div', { class: 'stack' },
       q.skill && hasUfLesson(q.skill) ? h('button', { class: 'btn block', type: 'button', onClick: () => openOverlay(ufLessonView({ params: { skill: q.skill }, query: {} })) }, '📖 بطاقة الفكرة (أُفق)') : null,
-      hasLesson(q.topic) ? h('button', { class: 'btn block', type: 'button', onClick: () => openOverlay(lessonView({ params: { topic: q.topic }, query: {} })) }, '🔊 استمع لشرح الموضوع كاملاً') : null,
+      hasLesson(q.topic) ? h('button', { class: 'btn block', type: 'button', onClick: () => openOverlay(lessonView({ params: { topic: q.topic }, query: {} })) }, 'استمع لشرح الموضوع كاملاً') : null,
       !(q.skill && hasUfLesson(q.skill)) && !hasLesson(q.topic) ? h('p', { class: 'muted small' }, 'لا توجد بطاقة فكرة لهذه المهارة بعد.') : null);
-    const tabs = [{ id: 's', label: 'الحل', render: stepsNode }, { id: 'a', label: 'طريقة أخرى', render: altNode }, { id: 'i', label: 'الفكرة', render: ideaNode }];
+    const ustazNode = () => {
+      const box = h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'جارٍ البحث عن شرح الأستاذ…'));
+      ustazFor(q).then((r) => {
+        if (!r) { box.replaceChildren(h('p', { class: 'muted small' }, 'لم يضف الأستاذ فيديو لهذه المهارة بعد.')); return; }
+        box.replaceChildren(
+          r.matched
+            ? h('p', { class: 'small', style: 'margin:0' }, 'فيديو قد يشبه فكرة سؤالك:')
+            : h('p', { class: 'small', style: 'margin:0' }, `لم يسجّل الأستاذ حلاً لهذا السؤال تحديداً بعد. شروحاته في «${r.title}» تغطي الفكرة العامة:`),
+          ...r.videos.map(itemNode),
+          h('a', { class: r.matched ? 'btn ghost block' : 'btn primary block', href: `#/unit/${r.unit}?stage=corner` }, `شاهد فيديوهات «${r.title}» (${String(r.total).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])})`));
+      });
+      return box;
+    };
+    const tabs = [{ id: 's', label: 'الحل', render: stepsNode }, { id: 'v', label: 'الأستاذ', render: ustazNode }, { id: 'a', label: 'طريقة أخرى', render: altNode }, { id: 'i', label: 'الفكرة', render: ideaNode }];
 
     const label = s.i + 1 >= s.list.length ? 'النتيجة' : 'التالي';
     const twin = twinOf ? null : pickTwin(q);
@@ -182,16 +211,16 @@ function practiceInner(ctx) {
       : h('div', { class: 'stack' },
         h('div', { class: 'row', style: 'flex-wrap:wrap' },
           twin ? h('button', { class: 'btn accent', type: 'button', onClick: () => { s.list.splice(s.i + 1, 0, { ...twin, __twinOf: q.id }); next(); } }, 'جرّب سؤالاً مشابهاً') : null,
-          h('button', { class: 'btn ghost', type: 'button', onClick: () => root.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, '↑ العودة للسؤال')),
+          null),
         h('button', { class: 'btn primary block', type: 'button', onClick: next }, label));
 
     return h('div', { class: 'fb warn' }, h('div', { class: 'stack' },
       h('div', null, h('h3', null, 'لنكتشف أين انحرف الحل'),
         h('p', { class: 'small', style: 'margin:0' }, 'اخترتَ ', h('b', { html: rich(opts[picked]) }), ' والصحيح ', h('b', { html: rich(opts[q.answer]) }), '.')),
       trap ? h('div', { class: 'pending-note' }, h('b', null, 'قد يكون السبب: '), h('span', { html: rich(trap) })) : null,
-      h('div', null, h('div', { class: 'lbl small', style: 'font-weight:600;margin-bottom:6px' }, 'ما الذي حدث؟'), chips, said),
+      h('details', { class: 'why' }, h('summary', { class: 'small', style: 'font-weight:700;cursor:pointer' }, 'ما الذي حدث؟ (اختياري)'), h('div', { style: 'margin-top:8px' }, chips, said)),
       tabbed({ key: '', tabs, wrap: true, sub: true }),
-      actions));
+      actions, reportLink(q)));
   }
 
   function result() {

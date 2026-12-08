@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { h } from './dom.js';
 import { isStaff } from './staff.js';
 
@@ -12,7 +13,9 @@ export const TRIAL = {
   solved: 2,                                          // عدد «المسائل المحلولة» المفتوحة
 };
 const FULL = 'qk_full';
-export const isFull = () => { try { return isStaff() || localStorage.getItem(FULL) === '1'; } catch (e) { return isStaff(); } };
+/** الفترة المجانية بعد الإطلاق: كل شيء مفتوح للجميع. عند بدء الاشتراك غيّرها إلى false. */
+export const FREE_PERIOD = true;
+export const isFull = () => { if (FREE_PERIOD) return true; try { return isStaff() || localStorage.getItem(FULL) === '1'; } catch (e) { return isStaff(); } };
 export const isTrial = () => !isFull();
 export const unitOpen = (id) => isFull() || TRIAL.openUnits.includes(id);
 export const examOpen = (m) => isFull() || TRIAL.examModes.includes(m);
@@ -26,11 +29,11 @@ export function usePractice() { if (isFull()) return; const o = read(); if (o.t 
 /** بطاقة قفل موحّدة: ما الذي في الدورة الكاملة، ورجوع. */
 export function lockCard(title, msg, back = ['#/', 'الرئيسية']) {
   return h('div', { class: 'empty trial-lock' },
-    h('div', { class: 'tl-ic', 'aria-hidden': 'true' }, '🔒'),
+    h('div', { class: 'tl-ic', 'aria-hidden': 'true', html: icon('lock') }),
     h('h2', null, title),
     h('p', { class: 'muted' }, msg),
     h('p', { class: 'small' }, 'أنت الآن في التجربة المجانية. الدورة الكاملة تفتح كل الوحدات والأسئلة والمحاكاة قريباً.'),
     h('a', { class: 'btn primary', href: back[0] }, back[1]));
 }
-export const lockedChip = () => h('span', { class: 'lt-chip locked' }, '🔒 الدورة الكاملة');
+export const lockedChip = () => h('span', { class: 'lt-chip locked' }, h('span', { class: 'lk', html: icon('lock') }), ' الدورة الكاملة');
 export { AR };

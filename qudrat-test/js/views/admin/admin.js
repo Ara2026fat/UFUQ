@@ -6,7 +6,8 @@ import { api } from '../../core/auth.js';
 import { tabbed } from '../../components/tabs.js';
 
 const USERS = [
-  { name: 'الأستاذ إبراهيم البربري', role: 'الأستاذ', note: 'يعتمد المحتوى' },
+  { name: 'الأستاذ إبراهيم البربري', role: 'مشرف القسم الكمي', note: 'يعتمد المحتوى الكمي' },
+  { name: 'الأستاذ أحمد عبدالله', role: 'مشرف القسم اللفظي', note: 'يعتمد المحتوى اللفظي' },
   { name: 'طالب تجريبي ١', role: 'طالب', note: 'بيانات وهمية' },
   { name: 'طالب تجريبي ٢', role: 'طالب', note: 'بيانات وهمية' },
   { name: 'مشرف المحتوى', role: 'محرر', note: 'دور مستقبلي (اختياري)' },
@@ -24,6 +25,11 @@ export function adminOverview() {
     arr.length ? h('div', { class: 'list' }, arr.map((f) => h('div', { class: 'item' }, h('div', { class: 'grow' }, f.title), h('span', { class: `badge ${f.on ? 'ok' : ''}` }, f.on ? 'مفعّل' : 'لاحقاً')))) : h('p', { class: 'muted' }, 'لا شيء.'));
   return h('div', { class: 'stack' },
     h('div', { class: 'page-head' }, h('h1', null, 'الإدارة'), h('p', null, 'نظرة على حالة المنصة وما سيُفعَّل لاحقاً.')),
+    h('a', { class: 'card', href: '#/a/subscribers', style: 'display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;min-height:64px' }, h('span', { style: 'font-size:1.6rem' }, '🎓'), h('span', { class: 'grow' }, h('b', null, 'المشتركون والاشتراكات'), h('small', { class: 'muted', style: 'display:block' }, 'القسم لكل طالب، التجربة والاشتراك، والتواصل بواتساب.')), h('span', { class: 'btn sm primary' }, 'فتح')),
+    h('a', { class: 'card', href: '#/a/reports', style: 'display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;min-height:64px' }, h('span', { style: 'font-size:1.6rem' }, '📊'), h('span', { class: 'grow' }, h('b', null, 'التقارير الأسبوعية'), h('small', { class: 'muted', style: 'display:block' }, 'بطاقات A4 ملوّنة للواتساب'))),
+    h('a', { class: 'card', href: '#/a/tracks', style: 'display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;min-height:64px' }, h('span', { style: 'font-size:1.6rem' }, '🎯'), h('span', { class: 'grow' }, h('b', null, 'الدورات الخاصة'), h('small', { class: 'muted', style: 'display:block' }, 'مسار لطالب ومراقب برابط'))),
+    h('a', { class: 'card', href: '#/a/usage', style: 'display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;min-height:64px' }, h('span', { style: 'font-size:1.6rem' }, '⏱'), h('span', { class: 'grow' }, h('b', null, 'الوقت في التطبيق'), h('small', { class: 'muted', style: 'display:block' }, 'كم قضى كل طالب وكل معلم في التطبيق.')), h('span', { class: 'btn sm primary' }, 'فتح')),
+    h('a', { class: 'card', href: '#/a/users', style: 'display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit' }, h('span', { style: 'font-size:1.6rem' }, '👥'), h('span', { class: 'grow' }, h('b', null, 'المسجّلون في التطبيق'), h('small', { class: 'muted', style: 'display:block' }, 'من سجّل، ومتى، وصفّه. يلزم الرقم السري للمشرف.')), h('span', { class: 'btn sm primary' }, 'فتح')),
     tabbed({ key: 'admin', tabs: [
       { id: 'stats', label: 'نظرة', render: stats },
       { id: 'on', label: 'المفعّل', render: featList(on, 'خصائص مفعّلة') },
@@ -34,6 +40,8 @@ export function adminOverview() {
 const AKEY = 'qk_adm';
 const fmt = (ms) => ms ? new Date(ms).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
+const KIND = { student: 'طالب', parent: 'ولي أمر' };
+const GR = { g1: 'أول ثانوي', g2: 'ثاني ثانوي', g3: 'ثالث ثانوي', other: 'صف آخر' };
 export function adminUsers() {
   const root = h('div', { class: 'stack' });
   const head = h('div', { class: 'page-head' }, h('h1', null, 'المسجّلون'), h('p', null, 'الطلاب الذين سجّلوا في التطبيق، الأحدث أولاً.'));
@@ -69,7 +77,7 @@ export function adminUsers() {
         const wa = /^05\d{8}$/.test(u.phone) ? `https://wa.me/966${u.phone.slice(1)}` : null;
         return h('div', { class: 'item' },
           h('div', { class: 'grow' }, h('div', { class: 't' }, u.name),
-            h('small', { class: 'muted' }, `${u.phone} — سجّل ${fmt(u.created_at)} — آخر دخول ${fmt(u.last_login_at)}`)),
+            h('small', { class: 'muted' }, `${KIND[u.kind] || 'غير محدد'}${GR[u.grade] ? ' — ' + GR[u.grade] : ''} — ${u.phone} — سجّل ${fmt(u.created_at)} — آخر دخول ${fmt(u.last_login_at)}`)),
           wa ? h('a', { class: 'btn sm ghost', href: wa, target: '_blank', rel: 'noopener' }, 'واتساب') : null);
       })) : h('p', { class: 'muted' }, 'لا يوجد مسجّلون بعد.'));
   };

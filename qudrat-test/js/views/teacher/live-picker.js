@@ -25,7 +25,7 @@ export async function openPicker({ pdf, fp, name, onStart, onClose }) {
   const pageCache = new Map();
   const getPage = async (p) => { if (!pageCache.has(p)) { if (pageCache.size > 6) { const k = pageCache.keys().next().value; try { (await pageCache.get(k)).cleanup(); } catch (e) { /* */ } pageCache.delete(k); } pageCache.set(p, pdf.getPage(p)); } return pageCache.get(p); };
 
-  const head = h('div', { class: 'lq-head' }, h('b', null, '🎯 اختيار أسئلة'), h('span', { class: 'lq-sub' }, name.replace(/\.pdf$/i, '')), h('button', { class: 'lv-btn sm', onClick: close, 'aria-label': 'إغلاق' }, '✕'));
+  const head = h('div', { class: 'lq-head' }, h('b', null, 'اختيار أسئلة'), h('span', { class: 'lq-sub' }, name.replace(/\.pdf$/i, '')), h('button', { class: 'lv-btn sm', onClick: close, 'aria-label': 'إغلاق' }, '✕'));
   const status = h('p', { class: 'lv-note lq-status' }, 'جارٍ تحليل الملف…');
   const filt = h('div', { class: 'lq-filters' });
   const tabs = h('div', { class: 'lq-tabs' });
@@ -46,7 +46,7 @@ export async function openPicker({ pdf, fp, name, onStart, onClose }) {
     try { cal = await calibrateBank(pdf, USTAZ, stemKey); } catch (e) { cal = { ok: false }; }
     const exp = new Map();
     if (cal.ok) for (const q of USTAZ) { const p = q.pg + cal.offset; if (!exp.has(p)) exp.set(p, new Set()); exp.get(p).add(q.n); }
-    const pages = await segmentAll(pdf, cal.ok ? (p) => exp.get(p) || null : null, (p, n) => { status.textContent = `جارٍ تحديد الأسئلة في الصفحات… ${p} / ${n}`; }, () => cancelled);
+    const pages = await segmentAll(pdf, cal.ok ? (p) => exp.get(p) || null : null, (p, n) => { status.textContent = `جارٍ تحديد الأسئلة في الصفحات… ${p} من ${n}`; }, () => cancelled);
     if (cancelled) return;
     seg = { cal, pages: pages.map((r) => ({ p: r.p, mode: r.mode, hasText: r.hasText, qs: r.qs.map((q) => ({ n: q.n, box: q.box.map((v) => +v.toFixed(4)), txt: q.txt.slice(0, 500) })), text: r.mode === 'page' ? (r.text || '').slice(0, 600) : '' })) };
     St.cal = cal; try { await idbSet(sk, seg); } catch (e) { /* ممتلئ */ }
@@ -232,6 +232,6 @@ export async function openPicker({ pdf, fp, name, onStart, onClose }) {
   build(); fillFilters(); renderList(); renderFoot();
   const nQ = St.items.filter((i) => !i.page && i.box).length, nP = St.items.filter((i) => i.page).length, nNo = St.items.filter((i) => !i.box).length;
   const cal = St.cal && St.cal.ok;
-  status.textContent = `${cal ? `✓ تم التعرف على ملف الأستاذ وربطه ببنك الأسئلة (إزاحة الترقيم ${St.cal.offset >= 0 ? '+' : ''}${St.cal.offset}، وتحقق نصي ${St.cal.verified}/${St.cal.checked}). ` : 'ملف غير معروف: التصنيف بالنوع والنص فقط، ويمكنك التصنيف يدويًا. '}وُجد ${nQ} سؤالًا${nP ? ` و${nP} صفحة غير مقسّمة` : ''}${nNo ? `، و${nNo} بلا مكان محدد` : ''}.`;
+  status.textContent = `${cal ? `✓ تم التعرف على ملف الأستاذ وربطه ببنك الأسئلة (إزاحة الترقيم ${St.cal.offset >= 0 ? '+' : ''}${St.cal.offset}، وتحقق نصي ${St.cal.verified} من ${St.cal.checked}). ` : 'ملف غير معروف: التصنيف بالنوع والنص فقط، ويمكنك التصنيف يدويًا. '}وُجد ${nQ} سؤالًا${nP ? ` و${nP} صفحة غير مقسّمة` : ''}${nNo ? `، و${nNo} بلا مكان محدد` : ''}.`;
   return { close };
 }

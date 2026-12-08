@@ -1,6 +1,8 @@
+import { queueAttempt } from '../core/sync.js';
 import { isStaff } from '../core/staff.js';
 /** Data access layer. Views never touch storage directly. */
 import { storage } from './storage.js';
+import { staffScope, scopeAllowsTopic } from '../core/staff-scope.js';
 import { SEED as DEMO } from '../data/demo-questions.js';
 import { GENERATED } from '../data/generated-questions.js';
 import { USTAZ } from '../data/ustaz-questions.js';
@@ -54,7 +56,7 @@ export const repo = {
   setRole(r) { storage.set('role', r); emit(); },
 
   // ---- questions ----
-  questions: allQ,
+  questions: () => { const s = staffScope(); const a = allQ(); return s === 'all' ? a : a.filter((q) => scopeAllowsTopic(q.topic, s)); },
   get: (id) => { if (!idx || idx.size !== allQ().length) idx = byId(); return idx.get(id); },
   /** Adds lazily-loaded seed questions (topic banks). */
   addSeed(list) { let n = 0; list.forEach((x) => { if (!seed.has(x.id)) { seed.set(x.id, x); n++; } }); if (n) { bust(); idx = null; emit(); } return n; },
@@ -83,6 +85,7 @@ export const repo = {
     const list = attemptsList();
     list.push({ at: Date.now(), ...a });
     storage.set('attempts', list.slice(-2000));
+    try { const q = repo.get(a.qid) || {}; queueAttempt({ q: a.qid, topic: q.topic, skill: q.skill, ok: a.correct ? 1 : 0, t: list[list.length - 1].at, ms: a.ms > 0 ? Math.min(300000, Math.round(a.ms)) : undefined }); } catch { /* */ }
     if (!a.correct) {
       const r = new Set(storage.get('resolved', [])); r.delete(a.qid); storage.set('resolved', [...r]);
     }

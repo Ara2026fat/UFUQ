@@ -11,7 +11,7 @@ const list = (a) => h('ul', { class: 'crs-ul' }, a.map((x) => h('li', null, x)))
 const block = (t, body) => h('section', { class: 'crs-b' }, h('h4', null, t), body);
 
 export function coursesView() {
-  const root = h('div', { class: 'fit crs' }, h('h3', { class: 'sec-t' }, 'الدورات'), h('p', { class: 'muted' }, 'اختر ما يناسب وقتك ومستواك.'));
+  const root = h('div', { class: 'fit crs' }, h('div', { class: 'page-head' }, h('h1', null, 'الدورات'), h('p', null, 'اختر ما يناسب وقتك ومستواك.')));
   load().then((D) => root.append(...D.courses.map((c) => h('a', { class: 'card crs-card' + (c.status === 'soon' ? ' soon' : ''), href: `#/course/${c.id}` },
     h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, h('b', null, c.title), h('span', { class: 'badge info' }, c.status === 'soon' ? 'قريباً' : c.badge)),
     h('p', { class: 'small', style: 'margin:6px 0 0' }, c.tagline),
@@ -24,8 +24,8 @@ export function courseView(ctx) {
   load().then((D) => {
     const c = D.courses.find((x) => x.id === ctx.params.id);
     if (!c) { root.append(h('p', null, 'لم نجد هذه الدورة.'), h('a', { class: 'btn ghost', href: '#/courses' }, 'كل الدورات')); return; }
-    const head = h('div', { class: 'crs-head' }, h('a', { class: 'small', href: '#/courses' }, '‹ الدورات'), h('h3', { class: 'sec-t' }, c.title),
-      h('p', { class: 'muted small' }, `${c.badge} · ${c.track}`));
+    const head = h('div', { class: 'crs-head page-head' }, h('a', { class: 'small', href: '#/courses' }, '‹ الدورات'), h('h1', null, c.title),
+      h('p', null, `${c.badge} · ${c.track}`));
     const about = () => h('div', { class: 'stack' }, block('هدف الدورة', h('p', null, c.goal)), block('ماذا ستتعلم', list(c.learn)), block('ماذا ستستفيد', list(c.benefit)),
       block('الإيقاع', h('p', null, c.rhythm)));
     const who = () => h('div', { class: 'stack' }, block('لمن هذه الدورة', list(c.forWho)), block('ليست مناسبة لـ', list(c.notFor)));
@@ -45,7 +45,7 @@ export function courseView(ctx) {
       return h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'أربعة أسئلة سريعة تعرف بها هل هذه الدورة مناسبة لك الآن:'), ...qs, out);
     };
     root.append(head, tabbed({ key: 'course-' + c.id, tabs: [{ id: 'a', label: 'نظرة عامة', render: about }, { id: 'w', label: 'لمن؟', render: who }, { id: 'p', label: 'البرنامج', render: plan }, { id: 'r', label: 'هل أنا جاهز؟', render: ready }] }),
-      c.status === 'soon' ? h('p', { class: 'muted small' }, 'هذه الدورة غير مفتوحة بعد.') : isTrial() ? h('div', { class: 'card' }, h('b', null, '🔒 الدورة الكاملة'), h('p', { class: 'muted small' }, 'تُفتح قريباً. أنت الآن في التجربة المجانية: جرّب الوحدات المفتوحة والتدريب اليومي والقسم المصغّر.'), h('a', { class: 'btn ghost sm', href: '#/learn-hub' }, 'ابدأ التجربة')) : h('a', { class: 'btn primary block', href: c.plan[0] ? c.plan[0].a[0][1] : '#/practice' }, 'ابدأ اليوم الأول'));
+      c.status === 'soon' ? h('p', { class: 'muted small' }, 'هذه الدورة غير مفتوحة بعد.') : isTrial() ? h('div', { class: 'card' }, h('b', null, 'الدورة الكاملة'), h('p', { class: 'muted small' }, 'تُفتح قريباً. أنت الآن في التجربة المجانية: جرّب الوحدات المفتوحة والتدريب اليومي والقسم المصغّر.'), h('a', { class: 'btn ghost sm', href: '#/learn-hub' }, 'ابدأ التجربة')) : h('a', { class: 'btn primary block', href: c.plan[0] ? c.plan[0].a[0][1] : '#/practice' }, 'ابدأ اليوم الأول'));
   });
   return root;
 }

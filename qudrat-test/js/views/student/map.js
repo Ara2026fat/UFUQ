@@ -16,7 +16,7 @@ export function mapView() {
     ufHas = new Set(Object.keys(L.lessons || {}));
     const ov = eng.overview(), byId = Object.fromEntries(ov.map((x) => [x.id, x]));
     const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
-    const row = (x) => h('div', { class: 'item' },
+    const row = (x) => h('div', { class: `item sk-${x.status === 'mastered' ? 'm' : x.status === 'new' ? 'n' : 'l'}` },
       h('span', { html: ring(x.pct), style: 'display:grid;place-items:center' }),
       h('div', { class: 'grow' }, h('div', { class: 't' }, x.name),
         h('small', { class: 'muted' }, x.status === 'new' ? 'لم تبدأ' : `${eng.masteryWord(x.pct)} — ${eng.STATUS_LABEL[x.status]}`,
@@ -36,7 +36,7 @@ export function mapView() {
     });
     const habits = eng.topHabits();
     const habitsCard = habits.length ? h('section', { class: 'card stack' }, h('h3', { style: 'margin:0' }, 'عادةٌ تستحق الانتباه'), ...habits.map((f) => h('div', null, h('b', null, f.t), h('p', { class: 'muted small', style: 'margin:4px 0 0' }, f.w)))) : null;
-    const tabs = groups.map((g, i) => ({ id: g.id, label: g.label, render: () => h('div', { class: 'stack' }, i === 0 ? habitsCard : null, h('div', { class: 'list' }, g.items.map(row))) }));
+    const tabs = groups.map((g, i) => ({ id: g.id, label: g.label, render: () => h('div', { class: 'stack' }, i === 0 ? habitsCard : null, h('div', { class: 'list skmap' }, g.items.map(row))) }));
     wrap.replaceChildren(h('div', { class: 'page-head' }, h('h1', null, 'خريطة مهاراتي'), h('p', null, 'الإتقان يحكمه الصواب أولاً، ثم الاستمرار عبر الأيام، ثم سعة ما حللتَه.')),
       tabs.length ? tabbed({ key: 'map', tabs }) : habitsCard);
   });

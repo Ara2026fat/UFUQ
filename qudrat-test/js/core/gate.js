@@ -24,7 +24,7 @@ export async function ensureAccess() {
     .gate small{color:#456268}`;
     document.head.append(st);
     const box = document.createElement('div'); box.className = 'gate';
-    box.innerHTML = '<form><h1>أفق قدرات كمي ولفظي</h1><small>نسخة للمراجعة. أدخل الرقم السري الذي وصلك مع الرابط.</small><input id="qk_pin" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="الرقم السري"><div class="err" role="alert"></div><button type="submit">دخول</button><small>© 2026 أفق قدرات كمي ولفظي — بإشراف الأستاذ إبراهيم البربري</small></form>';
+    box.innerHTML = '<form><h1>أفق قدرات كمي ولفظي</h1><small>نسخة للمراجعة. أدخل الرقم السري الذي وصلك مع الرابط.</small><input id="qk_pin" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="الرقم السري"><div class="err" role="alert"></div><button type="submit">دخول</button><small>© 2026 أفق قدرات كمي ولفظي</small></form>';
     document.body.append(box);
     const input = box.querySelector('input'), err = box.querySelector('.err');
     input.focus();

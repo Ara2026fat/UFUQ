@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /media/
+Disallow: /audio/
+Disallow: /review.html
+Disallow: /ustaz-review.html
+
+Sitemap: https://ufuqqudrat.com/sitemap.xml
