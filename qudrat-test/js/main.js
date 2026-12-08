@@ -58,7 +58,10 @@ import { startUsage } from './core/usage.js';
 import { LAUNCH_AT } from './core/config.js';
 import { needsRegistration, showRegistration, verifySession, session } from './core/auth.js';
 import { showLanding } from './core/landing.js';
-import { setPart, markPartChosen } from './store/part.js';
+import { setPart, markPartChosen, isVerbalTopic } from './store/part.js';
+import { streakDays } from './store/journey.js';
+import { getExam, daysLeft } from './components/exam-date.js';
+import { topicTitle } from './data/taxonomy.js';
 import { savedSection } from './core/section.js';
 import { ensureProfile } from './core/profile.js';
 import { startView } from './views/student/start.js';
@@ -131,13 +134,26 @@ const soon = () => {
 if (Date.now() < new Date(LAUNCH_AT) && !isStaff() && !location.hash.startsWith('#/staff') && !location.hash.startsWith('#/watch')) soon();
 else if (!needsRegistration() && !isStaff() && (location.hash === '' || location.hash === '#' || location.hash === '#/' || location.hash.startsWith('#/welcome'))) {
   boot();
-  showLanding({ name: (session()?.name || '').split(' ')[0] || 'بك', section: savedSection(), onPick: (p) => { setPart(p); markPartChosen(); try { dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* */ } } }).then(() => { if (location.hash.startsWith('#/welcome')) location.hash = '#/'; });
+  showLanding({ name: (session()?.name || '').split(' ')[0] || 'بك', section: savedSection(), me: meData(), onPick: (p) => { setPart(p); markPartChosen(); try { dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* */ } } }).then(() => { if (location.hash.startsWith('#/welcome')) location.hash = '#/'; });
 }
 else if (needsRegistration()) showLanding().then(showRegistration).then(boot); else boot();
 
+function meData() {
+  try {
+    const at = repo.attempts(); const sk = streakDays(); const st = repo.topicStats();
+    const weak = Object.entries(st).filter(([, v]) => v.n >= 3).sort((a, b) => a[1].acc - b[1].acc)[0];
+    const lastA = at[at.length - 1];
+    const ex = daysLeft(getExam());
+    return {
+      streak: sk.n || 0, total: at.length, examDays: ex,
+      weak: weak ? topicTitle(weak[0]) : '',
+      last: lastA ? { title: topicTitle(lastA.topic), href: '#/practice?topic=' + lastA.topic, part: isVerbalTopic(lastA.topic) ? 'verbal' : 'quant' } : null,
+    };
+  } catch { return null; }
+}
 const openHome = () => {
   if (document.getElementById('ufuq-landing') || needsRegistration() || isStaff()) return;
-  showLanding({ name: (session()?.name || '').split(' ')[0] || 'بك', section: savedSection(), onPick: (p) => { setPart(p); markPartChosen(); try { dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* */ } } }).then(() => { if (location.hash.startsWith('#/welcome')) location.hash = '#/'; });
+  showLanding({ name: (session()?.name || '').split(' ')[0] || 'بك', section: savedSection(), me: meData(), onPick: (p) => { setPart(p); markPartChosen(); try { dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* */ } } }).then(() => { if (location.hash.startsWith('#/welcome')) location.hash = '#/'; });
 };
 addEventListener('hashchange', () => { if (location.hash.startsWith('#/welcome')) openHome(); });
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.side .brand')) { e.preventDefault(); if (location.hash.startsWith('#/welcome')) openHome(); else location.hash = '#/welcome'; } });
