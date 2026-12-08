@@ -57,6 +57,7 @@ import { timingView } from './views/teacher/timing.js';
 import { startUsage } from './core/usage.js';
 import { LAUNCH_AT } from './core/config.js';
 import { needsRegistration, showRegistration, verifySession } from './core/auth.js';
+import { showLanding } from './core/landing.js';
 import { ensureProfile } from './core/profile.js';
 import { startView } from './views/student/start.js';
 import { guideView } from './views/teacher/guide.js';
@@ -126,7 +127,8 @@ const soon = () => {
   document.body.replaceChildren(d);
 };
 if (Date.now() < new Date(LAUNCH_AT) && !isStaff() && !location.hash.startsWith('#/staff') && !location.hash.startsWith('#/watch')) soon();
-else if (needsRegistration()) showRegistration().then(boot); else boot();
+else if (location.hash.startsWith('#/welcome')) { boot(); showLanding().then(() => { location.hash = '#/'; }); }
+else if (needsRegistration()) showLanding().then(showRegistration).then(boot); else boot();
 
 import { initInstall } from './core/install.js';
 initInstall();

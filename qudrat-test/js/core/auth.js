@@ -70,7 +70,18 @@ export function showRegistration() {
     .reg .rg-go{border:0;border-radius:14px;padding:14px;font:inherit;font-size:1.1rem;font-weight:800;color:#fff;background:#0F2557;box-shadow:0 8px 18px -8px rgba(23,70,158,.6);cursor:pointer}
     .reg .rg-go:disabled{opacity:.7}
     .reg .rg-help{margin-top:auto;padding-top:22px;text-align:center;font-size:.82rem;color:#6A7A99;line-height:1.8;max-width:340px}
-    .reg .rg-help a{color:#1C4FB0;font-weight:700;text-decoration:underline;text-underline-offset:3px}`;
+    .reg .rg-help a{color:#1C4FB0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+    .reg{background:radial-gradient(1.2px 1.2px at 15% 14%,#fff8 50%,transparent 51%),radial-gradient(1.2px 1.2px at 82% 22%,#fff7 50%,transparent 51%),radial-gradient(90% 38% at 50% 100%,rgba(233,182,74,.35),transparent 70%),linear-gradient(180deg,#070F24 0,#0B1B45 100%);color:#fff}
+    .reg h1{color:#fff;font-family:'AmiriDS','Amiri',var(--font),serif}.reg p,.reg .rg-help{color:#B4C1E0}.reg label,.reg .sc-lab{color:#fff}
+    .reg .rg-beta{color:#E9B64A;border-color:#E9B64A}
+    .reg input{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}.reg input::placeholder{color:#8FA0C8}
+    .reg .err{color:#FF9B8A}.reg .rg-help a{color:#E9B64A}
+    .reg .rg-go{background:linear-gradient(180deg,#F2C766,#E0A93A);color:#2A1D00;box-shadow:0 10px 24px -10px rgba(233,182,74,.7)}
+    .reg .sc-opt{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}.reg .sc-opt small{color:#B4C1E0}
+    .reg .sc-opt:nth-child(1)[aria-pressed=true]{background:#2B5FC7;border-color:#2B5FC7;box-shadow:none}
+    .reg .sc-opt:nth-child(2)[aria-pressed=true]{background:#8B2252;border-color:#8B2252;box-shadow:none}
+    .reg .sc-opt:nth-child(3)[aria-pressed=true]{background:#E9B64A;border-color:#E9B64A;color:#2A1D00;box-shadow:none}
+    .reg .sc-opt[aria-pressed=true] small{color:inherit}`;
     document.head.append(st);
     const name = h('input', { name: 'name', autocomplete: 'name', maxlength: 60, required: true, 'aria-label': 'الاسم' });
     const phone = h('input', { name: 'phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: 16, required: true, placeholder: '05XXXXXXXX', 'aria-label': 'رقم الجوال' });
