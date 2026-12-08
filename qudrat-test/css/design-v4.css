@@ -1,0 +1,39 @@
+/* =====================================================================
+   أفق — الثوب الجديد (v4): لغة صفحة الترحيب على كل شاشات التطبيق.
+   ليلي/فاتح بالتناوب، ذهب، بطاقات مستديرة، هوية لكل قسم.
+   تغيّر المظهر فقط. أثناء التعلّم والتدريب والمحاكاة (pure-mode / exam-live)
+   تبقى الشاشة هادئة بلا زخرفة كما اتفقنا.
+   ===================================================================== */
+:root { --v4-night: #070F24; --v4-night2: #0B1B45; --v4-gold: #E9B64A; --v4-cream: #FBF7EE; }
+:root:root:root:root:root body:not(.exam-live) { background: var(--v4-cream) !important; }
+:root:root:root:root:root body:not(.pure-mode) .top { background: linear-gradient(180deg, var(--v4-night), var(--v4-night2)) !important; border: 0 !important; border-radius: 0 0 22px 22px !important; margin: 0 !important; top: 0 !important; box-shadow: 0 10px 30px -14px rgba(7,15,36,.7) !important; }
+:root:root:root:root:root body .top::before { display: none !important; }
+:root:root:root:root:root body .top .brand, :root:root:root:root:root body .top .brand span, :root:root:root:root:root body .top .brand b, :root:root:root:root:root body .top .brand-words { color: #fff !important; font-family: var(--disp) !important; }
+:root:root:root:root:root body .top .top-back, :root:root:root:root:root body .top .staff-sw { background: rgba(255,255,255,.08) !important; color: #fff !important; border: 1.5px solid rgba(255,255,255,.28) !important; }
+:root:root:root:root:root body .top .part-chip, :root:root:root:root:root body .top .part-switch { background: rgba(255,255,255,.1) !important; color: #fff !important; border: 1.5px solid rgba(255,255,255,.28) !important; }
+:root:root:root:root:root body .top .part-chip *, :root:root:root:root:root body .top .part-switch button { color: #fff !important; }
+:root:root:root:root:root body .top .part-switch button.on { background: var(--quant) !important; color: #fff !important; }
+:root:root:root:root:root[data-part="verbal"] body .top .part-switch button.on { background: var(--verbal) !important; color: #fff !important; }
+:root:root:root:root:root body:not(.pure-mode):not(.exam-live) .page-head, :root:root:root:root:root body:not(.pure-mode):not(.exam-live) .lt-hero { position: relative !important; overflow: hidden !important; margin: 8px 0 18px !important; padding: 22px 20px 28px !important; border: 0 !important; border-radius: 28px !important; background: radial-gradient(1.2px 1.2px at 14% 22%, #fff8 50%, transparent 51%), radial-gradient(1.2px 1.2px at 84% 30%, #fff7 50%, transparent 51%), linear-gradient(170deg, var(--v4-night), #12296A) !important; color: #fff !important; display: block !important; }
+:root:root:root:root:root body:not(.pure-mode):not(.exam-live) .page-head::after, :root:root:root:root:root body:not(.pure-mode):not(.exam-live) .lt-hero::after { display: block !important; content: '' !important; position: absolute !important; inset: auto -15% -70% -15% !important; height: 100% !important; border-radius: 50% !important; pointer-events: none !important; background: radial-gradient(closest-side, rgba(233,182,74,.5), rgba(233,182,74,.1) 60%, transparent 72%) !important; }
+:root:root:root:root:root body:not(.pure-mode):not(.exam-live) .page-head h1, :root:root:root:root:root body:not(.pure-mode):not(.exam-live) .lt-hero h1 { color: #fff !important; position: relative !important; z-index: 1 !important; font-family: var(--disp) !important; }
+:root:root:root:root:root body:not(.pure-mode):not(.exam-live) .page-head p, :root:root:root:root:root body:not(.pure-mode):not(.exam-live) .lt-hero p { color: #C9D4EE !important; position: relative !important; z-index: 1 !important; display: block !important; }
+:root:root:root:root:root[data-part="verbal"] body:not(.pure-mode):not(.exam-live) .page-head, :root:root:root:root:root[data-part="verbal"] body:not(.pure-mode):not(.exam-live) .lt-hero { background: radial-gradient(1.2px 1.2px at 14% 22%, #fff8 50%, transparent 51%), linear-gradient(170deg, #4A0E2C, #8B2252) !important; }
+:root:root:root:root:root body:not(.exam-live) .card, :root:root:root:root:root body:not(.exam-live) section.card, :root:root:root:root:root body:not(.exam-live) .tile { background: #fff !important; border: 1px solid #E8E1CF !important; border-radius: 24px !important; box-shadow: 0 14px 30px -20px rgba(7,15,36,.35) !important; }
+:root:root:root:root:root body .list .item { background: #fff !important; border: 1px solid #E8E1CF !important; border-radius: 20px !important; box-shadow: 0 10px 24px -18px rgba(7,15,36,.3) !important; }
+:root:root:root:root:root body:not(.exam-live) .btn.primary:not(.ex-keep) { background: linear-gradient(180deg, #F2C766, #E0A93A) !important; border-color: #E0A93A !important; color: #2A1D00 !important; box-shadow: 0 10px 22px -12px rgba(224,169,58,.9) !important; }
+:root:root:root:root:root[data-part="verbal"] body:not(.exam-live) .btn.primary:not(.ex-keep) { background: linear-gradient(180deg, #F2C766, #E0A93A) !important; color: #2A1D00 !important; }
+:root:root:root:root:root body[data-page="journey"] .hero { position: relative !important; overflow: hidden !important; background: linear-gradient(170deg, var(--v4-night), #12296A) !important; border-radius: 28px !important; }
+:root:root:root:root:root body[data-page="journey"] .hero::after { content: '' !important; position: absolute !important; inset: auto -15% -75% -15% !important; height: 100% !important; border-radius: 50% !important; pointer-events: none !important; background: radial-gradient(closest-side, rgba(233,182,74,.45), transparent 70%) !important; }
+:root:root:root:root:root[data-part="verbal"] body[data-page="journey"] .hero { background: linear-gradient(170deg, #4A0E2C, #8B2252) !important; }
+:root:root:root:root:root body .btabs { background: rgba(7,15,36,.95) !important; border: 0 !important; border-radius: 22px 22px 0 0 !important; backdrop-filter: blur(10px) !important; box-shadow: 0 -12px 30px -14px rgba(7,15,36,.7) !important; }
+:root:root:root:root:root body .btabs a { color: #B4C1E0 !important; }
+:root:root:root:root:root body .btabs a[aria-current="page"] { color: var(--v4-gold) !important; }
+:root:root:root:root:root body .btabs a svg { stroke: currentColor !important; }
+:root:root:root:root:root body .side { background: var(--v4-night) !important; }
+:root:root:root:root:root body .side a, :root:root:root:root:root body .side .brand, :root:root:root:root:root body .side .brand * { color: #C9D4EE !important; }
+:root:root:root:root:root body .side a[aria-current="page"] { color: var(--v4-gold) !important; background: rgba(255,255,255,.08) !important; }
+:root:root:root:root:root body .top small, :root:root:root:root:root body .top .brand-words small { color: #C9D4EE !important; }
+:root:root:root:root:root body .top .help-btn { background: rgba(255,255,255,.08) !important; color: #fff !important; border: 1.5px solid rgba(255,255,255,.28) !important; }
+:root:root:root:root:root body .top .beta-pill { color: var(--v4-gold) !important; background: transparent !important; border: 1.5px solid var(--v4-gold) !important; }
+:root:root:root:root:root body:not(.pure-mode):not(.exam-live) .page-head, :root:root:root:root:root body:not(.pure-mode):not(.exam-live) .lt-hero { flex: none !important; min-height: max-content !important; height: auto !important; }

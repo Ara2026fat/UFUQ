@@ -4,6 +4,7 @@
 <script>/* TEST-MODE: خادم وهمي للاختبار البصري فقط */
 (function(){var F=window.fetch;window.fetch=function(u,o){u=String(u&&u.url||u);if(u.indexOf('ufuq-api.ufuqqudrat.workers.dev')<0)return F.apply(this,arguments);var b={};try{b=JSON.parse(o&&o.body||'{}')}catch(e){}var reg=u.indexOf('/api/register')>-1||u.indexOf('/api/login')>-1;var d=reg?{token:'test-token',user:{name:b.name||'طالب تجريبي',phone:b.phone||''}}:{ok:true,user:{name:'طالب تجريبي'}};return Promise.resolve(new Response(JSON.stringify(d),{status:reg&&u.indexOf('register')>-1?201:200,headers:{'Content-Type':'application/json'}}))}})();
 </script>
+
 <script>document.documentElement.setAttribute('data-theme','light')</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
