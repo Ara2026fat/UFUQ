@@ -37,3 +37,10 @@
 :root:root:root:root:root body .top .help-btn { background: rgba(255,255,255,.08) !important; color: #fff !important; border: 1.5px solid rgba(255,255,255,.28) !important; }
 :root:root:root:root:root body .top .beta-pill { color: var(--v4-gold) !important; background: transparent !important; border: 1.5px solid var(--v4-gold) !important; }
 :root:root:root:root:root body:not(.pure-mode):not(.exam-live) .page-head, :root:root:root:root:root body:not(.pure-mode):not(.exam-live) .lt-hero { flex: none !important; min-height: max-content !important; height: auto !important; }
+@media (min-width: 900px) {
+  :root:root:root:root:root body:not(.pure-mode) .top { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
+  :root:root:root:root:root body .top .brand, :root:root:root:root:root body .top .brand-top { display: none !important; }
+  :root:root:root:root:root body .top .part-chip, :root:root:root:root:root body .top .part-switch, :root:root:root:root:root body .top .help-btn, :root:root:root:root:root body .top .staff-sw, :root:root:root:root:root body .top .top-back { background: #fff !important; color: var(--navy) !important; border: 1.5px solid var(--navy) !important; }
+  :root:root:root:root:root body .top .part-chip *, :root:root:root:root:root body .top .part-switch button { color: var(--navy) !important; }
+  :root:root:root:root:root body .top .part-switch button.on { color: #fff !important; }
+}
