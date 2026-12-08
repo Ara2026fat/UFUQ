@@ -58,6 +58,8 @@ import { startUsage } from './core/usage.js';
 import { LAUNCH_AT } from './core/config.js';
 import { needsRegistration, showRegistration, verifySession, session } from './core/auth.js';
 import { showLanding } from './core/landing.js';
+import { setPart, markPartChosen } from './store/part.js';
+import { savedSection } from './core/section.js';
 import { ensureProfile } from './core/profile.js';
 import { startView } from './views/student/start.js';
 import { guideView } from './views/teacher/guide.js';
@@ -127,12 +129,18 @@ const soon = () => {
   document.body.replaceChildren(d);
 };
 if (Date.now() < new Date(LAUNCH_AT) && !isStaff() && !location.hash.startsWith('#/staff') && !location.hash.startsWith('#/watch')) soon();
-else if (location.hash.startsWith('#/welcome')) { boot(); showLanding({ name: (session()?.name || '').split(' ')[0] }).then(() => { location.hash = '#/'; }); }
-else if (!needsRegistration() && !isStaff() && !sessionStorage.getItem('qk_land') && (location.hash === '' || location.hash === '#' || location.hash === '#/')) {
-  try { sessionStorage.setItem('qk_land', '1'); } catch { /* */ }
-  boot(); showLanding({ name: (session()?.name || '').split(' ')[0] });
+else if (!needsRegistration() && !isStaff() && (location.hash === '' || location.hash === '#' || location.hash === '#/' || location.hash.startsWith('#/welcome'))) {
+  boot();
+  showLanding({ name: (session()?.name || '').split(' ')[0] || 'بك', section: savedSection(), onPick: (p) => { setPart(p); markPartChosen(); try { dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* */ } } }).then(() => { if (location.hash.startsWith('#/welcome')) location.hash = '#/'; });
 }
 else if (needsRegistration()) showLanding().then(showRegistration).then(boot); else boot();
+
+const openHome = () => {
+  if (document.getElementById('ufuq-landing') || needsRegistration() || isStaff()) return;
+  showLanding({ name: (session()?.name || '').split(' ')[0] || 'بك', section: savedSection(), onPick: (p) => { setPart(p); markPartChosen(); try { dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* */ } } }).then(() => { if (location.hash.startsWith('#/welcome')) location.hash = '#/'; });
+};
+addEventListener('hashchange', () => { if (location.hash.startsWith('#/welcome')) openHome(); });
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.side .brand')) { e.preventDefault(); if (location.hash.startsWith('#/welcome')) openHome(); else location.hash = '#/welcome'; } });
 
 import { initInstall } from './core/install.js';
 initInstall();

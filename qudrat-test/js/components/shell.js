@@ -55,7 +55,7 @@ export function createShell() {
     h('aside', { class: 'side' }, brand(), sideNav,
       null),
     h('div', { class: 'col' },
-      h('header', { class: 'top' }, backBtn, h('a', { class: 'brand brand-top', href: '#/', 'aria-label': 'أفق قدرات كمي ولفظي' }, h('img', { class: 'logo-img', src: 'icons/logo-sm.png?v=4', alt: '', width: 68, height: 51 }), h('span', { class: 'brand-words' }, h('b', null, 'أفق'), h('small', null, 'قدرات كمي ولفظي'))), h('span', { class: 'spacer' }), partChip, staffSwitchButton(), h('span', { class: 'beta-pill', title: 'النسخة التجريبية' }, 'نسخة تجريبية'), h('a', { class: 'gear', href: '#/settings', 'aria-label': 'الإعدادات', title: 'الإعدادات' }, h('span', { html: icon('sliders') })), ),
+      h('header', { class: 'top' }, backBtn, h('a', { class: 'brand brand-top', href: '#/welcome', 'aria-label': 'أفق قدرات كمي ولفظي' }, h('img', { class: 'logo-img', src: 'icons/logo-sm.png?v=4', alt: '', width: 68, height: 51 }), h('span', { class: 'brand-words' }, h('b', null, 'أفق'), h('small', null, 'قدرات كمي ولفظي'))), h('span', { class: 'spacer' }), partChip, staffSwitchButton(), h('span', { class: 'beta-pill', title: 'النسخة التجريبية' }, 'نسخة تجريبية'), h('a', { class: 'gear', href: '#/settings', 'aria-label': 'الإعدادات', title: 'الإعدادات' }, h('span', { html: icon('sliders') })), ),
       isStaff() ? h('div', { class: 'demo-bar' }, h('span', null, staffLogin() ? ACCOUNTS[staffLogin()].label : 'وضع الفريق'), viewBtn, h('button', { class: 'btn ghost sm', onClick: () => { lockStaffAll(); location.hash = '#/'; location.reload(); } }, 'خروج إلى الطالب')) : null,
       view),
     tabbar, btabs);
