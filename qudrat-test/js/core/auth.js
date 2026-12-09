@@ -7,7 +7,7 @@ import { h } from './dom.js';
 import { API_BASE } from './config.js';
 import { isStaff } from './staff.js';
 import { REPORT_WHATSAPP } from './brand.js';
-import { sectionChoice, applySection, validSection } from './section.js';
+import { sectionChoice, applySection, validSection, savedSection } from './section.js';
 
 const SKEY = 'qk_sess', PKEY = 'qk_dp';
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -118,5 +118,11 @@ export function showRegistration() {
 export async function verifySession() {
   const s = session(); if (!s) return;
   const r = await api('/api/me', { token: s.token });
-  if (r.status === 401) { drop(SKEY); location.reload(); }
+  if (r.status === 401) { drop(SKEY); location.reload(); return; }
+  // القسم المعتمد من الخادم (اشتراك فعّال أولاً، ثم اختيار الطالب/الإدارة). إن لم يرجعه الخادم نُبقي المحفوظ محلياً.
+  try {
+    const u = r.data && r.data.user; if (!u || u.role !== 'student') return;
+    const srv = validSection(u.sub_section || u.section);
+    if (srv && srv !== savedSection()) { applySection(srv); try { dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* */ } }
+  } catch { /* */ }
 }
