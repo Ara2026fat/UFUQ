@@ -6,6 +6,7 @@ import { go } from '../core/router.js';
 import { isStaff, lockStaff } from '../core/staff.js';
 import { getPart, PARTS, clearPartChosen } from '../store/part.js';
 import { isScoped, staffLogin, ACCOUNTS } from '../core/staff-scope.js';
+import { savedSection } from '../core/section.js';
 import { staffSwitchButton } from './staff-switch.js';
 import { lockStaffAll } from '../core/staff-pin.js';
 
@@ -67,7 +68,7 @@ export function createShell() {
     picker.value = r === 'admin' ? 'teacher' : r;
     viewBtn.textContent = r === 'student' ? 'العودة للوحة الفريق' : 'عرض كطالب';
     visits++; backBtn.hidden = !canBack(path);
-    partChip.textContent = `${PARTS[getPart()]} ⇄`; partChip.hidden = r !== 'student' || isScoped(); partChip.style.display = partChip.hidden ? 'none' : '';
+    partChip.textContent = `${PARTS[getPart()]} ⇄`; partChip.hidden = r !== 'student' || isScoped() || (!isStaff() && (savedSection() === 'quant' || savedSection() === 'verbal')); /* قسم واحد: لا تبديل */ partChip.style.display = partChip.hidden ? 'none' : '';
     const items = NAV[r].filter((n) => !isScoped() || (n.to !== '/a' && n.to !== '/t/stats'));
     sideNav.replaceChildren(...items.map((n) => link(n, path)));
     const cur = (n) => (n.exact ? path === n.to : path.startsWith(n.base || n.to.split('?')[0]));
