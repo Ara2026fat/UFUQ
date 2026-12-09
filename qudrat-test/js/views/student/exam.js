@@ -280,7 +280,7 @@ export function examView() {
       h('section', { class: 'card stack' }, h('h3', null, 'حسب المهارة'),
         ...Object.entries(bySkill).sort((a, b) => a[1].r / a[1].n - b[1].r / b[1].n).map(([id, v]) => h('div', { class: 'row between small' }, h('span', null, eng.skillInfo(id).name), h('b', null, `${AR(v.r)} من ${AR(v.n)}`)))),
       h('section', { class: 'stack' }, h('h3', null, `راجع أخطاءك (${AR(wrong.length)})`),
-        ...wrong.map(({ q, picked }) => { const o = optionsOf(q); return h('details', { class: 'card' }, h('summary', { html: rich(q.stem || 'قارن') }),
+        ...wrong.map(({ q, picked }) => { const o = optionsOf(q); return h('details', { class: 'card' }, h('summary', { html: rich(q.stem || (q.type === 'compare' && (q.a != null || q.b != null) ? `قارن بين: ${q.a ?? ''}  و  ${q.b ?? ''}` : 'قارن')) }),
           h('p', { class: 'small' }, picked == null ? 'لم تجب. ' : ['اخترتَ ', h('b', { html: rich(o[picked]) }), '. '], 'الصحيح: ', h('b', { html: rich(o[q.answer]) })),
           q.traps?.[picked] ? h('div', { class: 'pending-note', html: rich(q.traps[picked]) }) : null, q.solution?.length ? stepsList(q.solution) : null); })),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onClick: start }, 'نموذج آخر'), dueN ? h('a', { class: 'btn', href: `#/practice?mode=daily&kind=due&part=${getPart()}` }, 'راجع أخطاءك المستحقة') : null, h('a', { class: 'btn', href: '#/mistakes' }, 'دفتر أخطائي'), h('a', { class: 'btn ghost', href: '#/map' }, 'خريطة مهاراتي')));
